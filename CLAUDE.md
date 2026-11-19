@@ -9,7 +9,8 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - `scratch/` — ad-hoc scripts, not tests.
 
 ## Commands
-- Backend tests: `cd backend && python -m pytest -q` (must run from `backend/`; running from repo root fails imports)
+- Install backend deps: `pip install -r backend/requirements-dev.txt` (runtime pins in `requirements.txt`)
+- Backend tests: `python -m pytest backend -q` from repo root, or `python -m pytest -q` inside `backend/` (config in `backend/pytest.ini`)
 - Backend dev server: `cd backend && python -m uvicorn app.main:app --reload --port 8000`
 - Frontend dev: `cd frontend && npm run dev` (http://localhost:5173)
 - Frontend build: `cd frontend && npm run build`

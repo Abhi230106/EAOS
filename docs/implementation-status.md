@@ -1,5 +1,15 @@
 # EAOS Implementation Status
 
+## Progress log
+
+| Date | Stage | Change | Verified by |
+|---|---|---|---|
+| 2026-11-19 | 0 | Git repo initialised (`main`); commit 1 is the unmodified Antigravity baseline. `.gitignore` excludes `dist/`, `node_modules/`, caches, `.env`. Runtime deps pinned (`requirements.txt`), dev deps split (`requirements-dev.txt`), `pytest.ini` so tests run from repo root or `backend/`. `.env.example` added. | 6/6 tests pass from both locations; `pip install --dry-run` resolves pins |
+
+Open owner decisions: D-03 (Docker Desktop vs. native PostgreSQL — Docker not installed), D-09 (document summarisation path; recommendation (a) assumed unless told otherwise).
+
+---
+
 _Audit date: 2026-11-19. Baseline: the Antigravity-built "Phase 1" codebase in this folder (no git history; a copy exists at `../EAOS.zip`)._
 
 Every claim below was checked against source, the existing test suite (`backend/tests/test_eaos.py`, 6/6 passing), and live probes run against the FastAPI app (TestClient + direct engine calls). Nothing is marked "working" just because a file or UI panel exists.
@@ -72,7 +82,7 @@ No database, no migrations, no Docker files, no Redis, no LLM integration of any
 | WebSocket events | — | **N** | |
 | Auth / API versioning | — | **N** | |
 | OpenTelemetry / structured logging | — | **N** | `print()` only. |
-| Version control | — | **N** | Folder is not a git repository. |
+| Version control | — | **W** (Stage 0) | Was not a git repository at audit time; initialised 2026-11-19. |
 
 ## 3. Agent-by-agent assessment
 
