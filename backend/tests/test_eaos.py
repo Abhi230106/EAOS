@@ -1,19 +1,19 @@
 import pytest
 import asyncio
-from app.models.schemas import Task
+from app.contracts.workflow import Task
 from app.agents.base import BaseAgent
-from app.agents.registry import AgentRegistry
+from app.registry.registry import AgentRegistry
 from app.agents.initial_agents import (
     DataAnalystAgent, AnomalyDetectionAgent, StatisticalAnalysisAgent,
     VerificationAgent, RiskAnalysisAgent, ReportAgent, GenericCustomAgent
 )
-from app.capabilities.discovery import CapabilityDiscovery
-from app.orchestration.task_graph import TaskGraph
+from app.selection.discovery import CapabilityDiscovery
+from app.compiler.task_graph import TaskGraph
 from app.context.shared_context import SharedContext
-from app.observability.tracer import ExecutionTracer
+from app.telemetry.tracer import ExecutionTracer
 from app.tools.fabric import ToolFabric
-from app.orchestration.engine import OrchestrationEngine
-from app.planner.cognitive_planner import CognitivePlanner
+from app.runtime.engine import OrchestrationEngine
+from app.planning.rule_planner import RulePlanner
 
 def test_agent_registration():
     registry = AgentRegistry()
@@ -120,7 +120,7 @@ def test_full_workflow_orchestration():
         registry.register_agent(ReportAgent())
         
         engine = OrchestrationEngine(
-            planner=CognitivePlanner(),
+            planner=RulePlanner(),
             registry=registry,
             discovery=CapabilityDiscovery(registry=registry),
             context=SharedContext(),

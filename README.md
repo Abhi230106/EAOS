@@ -1,5 +1,7 @@
 # ENTERPRISE AGENT ORCHESTRATION SYSTEM (EAOS) - PHASE 1
 
+> **Note (2026-11-20):** this README describes the original Antigravity build. The backend package layout has since changed (see `CLAUDE.md`), and current status, architecture and plans live in `docs/`. Run tests with `python -m pytest backend -q`.
+
 **Agentic AI Control Plane Core Orchestration Foundation**
 
 Phase 1 provides a clean, modular, transparent, and fully demonstrable multi-agent control plane.

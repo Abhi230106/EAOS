@@ -1,7 +1,7 @@
 from typing import List
-from app.models.schemas import CandidateAgent
-from app.agents.registry import agent_registry, AgentRegistry
-from app.config import settings
+from app.contracts.workflow import CandidateAgent
+from app.registry.registry import agent_registry, AgentRegistry
+from app.core.config import settings
 
 class CapabilityDiscovery:
     def __init__(

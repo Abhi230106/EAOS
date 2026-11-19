@@ -15,6 +15,10 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Frontend dev: `cd frontend && npm run dev` (http://localhost:5173)
 - Frontend build: `cd frontend && npm run build`
 
+## Conventions
+- Logging: `from app.core.logging import get_logger`; never `print`. Settings: `from app.core.config import settings`.
+- New domain types go in `contracts/`; raise `EAOSError(ErrorCode.X, ...)` for classified failures.
+
 ## Hard rules for this project
 - No fabricated values: never hardcode confidences, rates, benchmarks, statuses or "parallel" claims. If a number is shown, it was computed or measured in this run.
 - Label provenance: computed findings vs. LLM-generated interpretation must stay distinguishable in agent outputs and reports.
@@ -31,5 +35,5 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - `SharedContext` maps bare task IDs ("T1") globally → concurrent runs corrupt each other.
 - `CapabilityDiscovery` has no eligibility filter; an unrelated agent is chosen when nothing matches.
 - `FileTool.load_csv_data` silently substitutes a sample dataset for empty input.
-- `engine.py` has an artificial `asyncio.sleep(0.4)` per task.
+- `runtime/engine.py` has an artificial `asyncio.sleep(0.4)` per task.
 - `FinalResultView.jsx` reads outputs by fixed IDs T1–T6 and has hardcoded fallback text.

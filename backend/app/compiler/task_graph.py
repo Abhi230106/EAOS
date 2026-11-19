@@ -1,6 +1,6 @@
 from typing import Dict, List, Set
 from collections import deque
-from app.models.schemas import Task
+from app.contracts.workflow import Task
 
 class TaskGraph:
     def __init__(self):

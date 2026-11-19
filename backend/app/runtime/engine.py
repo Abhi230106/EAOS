@@ -4,22 +4,22 @@ import asyncio
 from datetime import datetime
 from typing import Dict, List, Optional, Any
 
-from app.models.schemas import (
+from app.contracts.workflow import (
     Task, Workflow, AgentSelection, CandidateAgent,
     OrchestrateResponse
 )
-from app.planner.cognitive_planner import cognitive_planner, CognitivePlanner
-from app.orchestration.task_graph import TaskGraph
-from app.agents.registry import agent_registry, AgentRegistry
-from app.capabilities.discovery import capability_discovery, CapabilityDiscovery
+from app.planning.rule_planner import rule_planner, RulePlanner
+from app.compiler.task_graph import TaskGraph
+from app.registry.registry import agent_registry, AgentRegistry
+from app.selection.discovery import capability_discovery, CapabilityDiscovery
 from app.context.shared_context import shared_context, SharedContext
 from app.tools.fabric import tool_fabric, ToolFabric
-from app.observability.tracer import execution_tracer, ExecutionTracer
+from app.telemetry.tracer import execution_tracer, ExecutionTracer
 
 class OrchestrationEngine:
     def __init__(
         self,
-        planner: CognitivePlanner = cognitive_planner,
+        planner: RulePlanner = rule_planner,
         registry: AgentRegistry = agent_registry,
         discovery: CapabilityDiscovery = capability_discovery,
         context: SharedContext = shared_context,

@@ -2,7 +2,7 @@
 
 Lightweight ADR log. Status values: **Proposed** (awaiting review), **Accepted**, **Superseded**. All entries below were proposed on 2026-11-19 after the repository audit.
 
-Owner approved the audit decisions on 2026-11-19. D-03 (database environment) and D-09 (document path) remain open pending specific answers.
+Owner approved the audit decisions on 2026-11-19. D-03 resolved 2026-11-20 (Docker Desktop). D-09 (document path) remains open.
 
 ---
 
@@ -12,8 +12,8 @@ The DAG core (`task_graph.py`), statistics tooling (`python_calc.py`), CSV loadi
 ### D-02 Put the project under git before any change — Accepted, done 2026-11-19
 The folder has no version control; `../EAOS.zip` is the only backup. First commit = audited baseline, so every later change is reviewable and reversible.
 
-### D-03 PostgreSQL + SQLAlchemy 2 (async, asyncpg) + Alembic — Proposed
-Mandated stack; async fits the asyncio runtime. Tests run against a real Postgres (compose service or local install) rather than SQLite, to avoid dialect drift (UUID, JSONB, timestamptz). Docker is not installed on the dev machine, so this needs Docker Desktop or a native Postgres — **needs owner decision**.
+### D-03 PostgreSQL + SQLAlchemy 2 (async, asyncpg) + Alembic — Accepted 2026-11-20
+Mandated stack; async fits the asyncio runtime. Tests run against a real Postgres rather than SQLite, to avoid dialect drift (UUID, JSONB, timestamptz). **Environment: Docker Desktop (WSL2 backend)**, chosen by the owner 2026-11-20. Postgres runs as a Compose service for both development and tests, so the same file also serves the Part I Docker deliverable. Docker Desktop is installed manually by the owner (admin installer + licence acceptance).
 
 ### D-04 Redis deferred to Part II — Accepted 2026-11-19
 Part I runs execution in-process; nothing needs a broker or shared cache yet. Adding Redis now would be an unused container. It enters with distributed workers.

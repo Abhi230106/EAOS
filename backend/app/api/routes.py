@@ -1,13 +1,13 @@
 from fastapi import APIRouter, HTTPException, status
 from typing import List, Dict, Any
-from app.models.schemas import (
+from app.contracts.workflow import (
     Agent as AgentModel, OrchestrateRequest, OrchestrateResponse,
     TraceEvent
 )
-from app.agents.registry import agent_registry
+from app.registry.registry import agent_registry
 from app.agents.initial_agents import GenericCustomAgent
-from app.orchestration.engine import orchestration_engine
-from app.observability.tracer import execution_tracer
+from app.runtime.engine import orchestration_engine
+from app.telemetry.tracer import execution_tracer
 from app.context.shared_context import shared_context
 
 router = APIRouter()

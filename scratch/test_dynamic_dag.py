@@ -2,9 +2,9 @@ import sys
 import os
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "backend"))
 
-from app.planner.cognitive_planner import CognitivePlanner
+from app.planning.rule_planner import RulePlanner
 
-planner = CognitivePlanner()
+planner = RulePlanner()
 
 # Test Case 1: Simple Quality & Visualization Prompt + CSV with nulls
 csv1 = """timestamp, service_name, latency, error_rate

@@ -2,15 +2,20 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
-from app.config import settings
+from app.core.config import settings
+from app.core.logging import configure_logging, get_logger
 from app.api.routes import router
-from app.agents.registry import agent_registry
+from app.registry.registry import agent_registry
 from app.agents.initial_agents import (
     DataAnalystAgent, AnomalyDetectionAgent, StatisticalAnalysisAgent,
     ResearchAgent, VerificationAgent, RiskAnalysisAgent,
     ReportAgent, DataQualityAgent, VisualizationAgent, CoordinatorSynthesisAgent,
     TextSummarizerAgent
 )
+
+configure_logging(settings.LOG_LEVEL, settings.LOG_FORMAT)
+logger = get_logger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -26,7 +31,7 @@ async def lifespan(app: FastAPI):
     agent_registry.register_agent(VisualizationAgent())
     agent_registry.register_agent(CoordinatorSynthesisAgent())
     agent_registry.register_agent(TextSummarizerAgent())
-    print(f"[EAOS Core] Registered {len(agent_registry.list_agents())} specialized operational agents.")
+    logger.info("agents registered", extra={"agent_count": len(agent_registry.list_agents())})
     yield
 
 app = FastAPI(
@@ -40,7 +45,6 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
-    allow_origin_regex=r"http://.*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

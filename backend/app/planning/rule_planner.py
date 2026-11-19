@@ -1,17 +1,15 @@
 import io
 import csv
 from typing import List, Optional, Dict, Any
-from app.models.schemas import Task
+from app.contracts.workflow import Task
 
-class CognitivePlanner:
-    """
-    ====================================================================
-    DYNAMIC COGNITIVE PLANNER
-    ====================================================================
-    Dynamically decomposes natural language objectives and custom CSV dataset
-    structures into a tailored Task DAG with dynamic node counts, task names,
-    required agent capabilities, and custom dependency graph topology.
-    ====================================================================
+class RulePlanner:
+    """Deterministic, keyword-based planner (formerly ``CognitivePlanner``).
+
+    Builds a task DAG from keyword matches in the objective plus a sniff of the
+    CSV header (numeric vs. categorical columns). No LLM is involved. It is kept
+    as the offline / fallback planner per decision D-07; the LLM planner lands
+    in Stage 7.
     """
 
     def plan(self, user_task: str, dataset_csv: Optional[str] = None) -> List[Task]:
@@ -270,5 +268,5 @@ class CognitivePlanner:
         return tasks
 
 # Global cognitive planner instance
-cognitive_planner = CognitivePlanner()
+rule_planner = RulePlanner()
 

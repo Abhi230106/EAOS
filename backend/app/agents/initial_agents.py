@@ -78,9 +78,9 @@ def build_comprehensive_dataset_summary(rows: int, cols: int, anomalies_count: i
         f"3. Continuous Audit: Enforce continuous multi-agent monitoring across system infrastructure."
     )
     return f"{p1}\n\n{p2}\n\n{p3}\n\n{p4}"
-from app.models.schemas import Task
+from app.contracts.workflow import Task
 from app.context.shared_context import SharedContext
-from app.observability.tracer import ExecutionTracer
+from app.telemetry.tracer import ExecutionTracer
 from app.tools.fabric import ToolFabric
 
 class DataAnalystAgent(BaseAgent):

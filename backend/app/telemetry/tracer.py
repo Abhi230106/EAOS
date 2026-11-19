@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from typing import Dict, List, Optional, Any
-from app.models.schemas import TraceEvent
+from app.contracts.workflow import TraceEvent
 
 class ExecutionTracer:
     def __init__(self):

@@ -1,0 +1,1 @@
+"""EAOS registry package."""
