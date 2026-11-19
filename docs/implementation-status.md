@@ -1,0 +1,148 @@
+# EAOS Implementation Status
+
+_Audit date: 2026-11-19. Baseline: the Antigravity-built "Phase 1" codebase in this folder (no git history; a copy exists at `../EAOS.zip`)._
+
+Every claim below was checked against source, the existing test suite (`backend/tests/test_eaos.py`, 6/6 passing), and live probes run against the FastAPI app (TestClient + direct engine calls). Nothing is marked "working" just because a file or UI panel exists.
+
+Legend: **W** working & reusable · **WR** working, needs refactor · **P** partial · **B** broken · **N** not implemented · **P2** planned for Part II
+
+---
+
+## 1. Existing architecture map
+
+```
+React 18 + Vite (plain JSX, hand-written CSS, lucide-react)
+  App.jsx ── polls GET /health, GET /agents every 4s
+          └─ POST /orchestrate (synchronous; blocks until whole DAG finishes)
+                         │
+FastAPI (single router, no versioning, no auth)
+  routes.py ── module-level singletons:
+     agent_registry (dict) · orchestration_engine · shared_context (dict) · execution_tracer (dict)
+                         │
+  OrchestrationEngine.execute_workflow()
+     1. CognitivePlanner.plan()       keyword/regex rules → List[Task] (T1..Tn)
+     2. TaskGraph.validate_dag()      missing deps + Kahn cycle check
+     3. loop: get_ready_tasks()
+           CapabilityDiscovery.discover_candidates()  score ALL agents, take [0]
+           asyncio.gather(_execute_single_task ...)   unbounded, sleep(0.4) each
+     4. agent.execute(task, context, tracer, tool_fabric) → dict
+           ToolFabric → FileTool (pandas/pypdf) | PythonCalculationTool (numpy)
+  State: everything in process memory; lost on restart.
+```
+
+No database, no migrations, no Docker files, no Redis, no LLM integration of any kind, no WebSocket.
+
+## 2. Module inventory & classification
+
+| Module | File | Status | Evidence / notes |
+|---|---|---|---|
+| App bootstrap, CORS | `app/main.py` | **WR** | Works. `allow_origin_regex=r"http://.*"` + `allow_credentials=True` lets any origin call the API with credentials; must tighten. Agents registered in lifespan by hard import list. |
+| Config | `app/config.py` | **WR** | Env-driven selection weights. No pydantic-settings, no DB/LLM config. |
+| Pydantic schemas | `app/models/schemas.py` | **WR** | Clean but thin. `Task.status` has 5 states (PENDING/READY/RUNNING/COMPLETED/FAILED) vs. required 9. No input/output schema, timeout, retry policy. String timestamps (local time, no TZ). |
+| BaseAgent contract | `app/agents/base.py` | **P** | Has id/name/description/capabilities + EWMA reliability/perf update. Missing: version, input/output schema, runtime_type, concurrency limit, timeout, permitted tools, standard `AgentResult`. `execute()` returns a bare dict. Health is a mutable string; `set_busy` sets availability=0.2 globally (not per-slot). |
+| Agent registry | `app/agents/registry.py` | **WR** | Simple dict, correct for what it does. In-memory only. |
+| Agents (11) | `app/agents/initial_agents.py` | mixed — see §3 | 834 lines; several agents return fabricated constants. |
+| Capability discovery + selection | `app/capabilities/discovery.py` | **B** (logic) / **WR** (scoring) | Weighted formula is sound and tested. **No hard eligibility filter**: probe for capability `quantum_teleportation` still selects `agent-text-summarizer` (score 0.587, 0 matched caps) and the engine would execute it. Ignores health/status, concurrency, schemas, tools. "Semantic" score is substring token matching. |
+| Planner | `app/planner/cognitive_planner.py` | **WR** | Deterministic keyword rules + CSV header sniffing. Produces valid DAGs. Not LLM-based. Planner inspects `dataset_csv` but FileTool silently substitutes a sample dataset when it is empty, so plan and data disagree (default demo plans no statistics branch → **no parallelism** in the flagship demo). Good candidate for the *offline fallback* planner. |
+| DAG model | `app/orchestration/task_graph.py` | **W** | Kahn's algorithm, missing-dependency check, ready-set computation. Tested. Reuse as the DAG compiler core. Lacks topological-order output and failure propagation helpers. |
+| Execution engine | `app/orchestration/engine.py` | **B** | See §4. Runs DAG levels via `asyncio.gather`, but: hardcoded `asyncio.sleep(0.4)` per task; no retries, timeouts, cancellation, concurrency bound; downstream tasks left `PENDING` on failure (not BLOCKED); a `RuntimeError` for "no agent" aborts the whole request with HTTP 500 and leaves the workflow half-recorded. |
+| Shared context | `app/context/shared_context.py` | **B** | Global `task_id → workflow_id` map keyed by bare IDs like `"T1"`. **Concurrent workflows overwrite each other**: probe ran two workflows with different datasets in parallel; both reported the second dataset (50 rows, cols p,q,r). Memory never freed. |
+| Tool fabric | `app/tools/fabric.py` | **WR** | Works; hardcoded if/elif over two tools; no registry, permissions, or schemas. |
+| CSV/PDF loader | `app/tools/file_tool.py` | **WR** | Real pandas parsing. Silently falls back to built-in sample data on empty input and to "document_text" lines on parse error — masks bad input instead of failing validation. |
+| Stats / anomaly tool | `app/tools/python_calc.py` | **W** | Real numpy z-score + IQR. Reuse. Uses population std; anomaly "severity" thresholds are ad hoc. |
+| Tracer | `app/observability/tracer.py` | **WR** | In-memory event list, time-only timestamps (no date/TZ). API lets clients **delete** trace events — inappropriate for an audit trail. |
+| REST API | `app/api/routes.py` | **WR** | 11 endpoints, all work. No `/api/v1` prefix, no auth, synchronous orchestrate, `/workflows/{id}` and `/workflows/{id}/context` return the same blob including the raw uploaded dataset. |
+| Tests | `backend/tests/test_eaos.py` | **W** | 6 unit/integration tests, all pass (4.3s). No API tests, no failure-path or concurrency tests. Root `.pytest_cache` shows an earlier failing run from the wrong cwd. |
+| Scratch scripts | `scratch/*.py` | — | Ad-hoc planner print scripts; not tests. |
+| Frontend app shell | `frontend/src/App.jsx`, `Header.jsx` | **WR** | Real API calls, 6 tabs. JavaScript (not TS), no router, no Tailwind, state lost on refresh. |
+| Agent registry UI | `AgentRegistryView.jsx` | **WR** | Real list/register/delete. Registered agents become `GenericCustomAgent` which executes nothing meaningful. |
+| Workflow DAG view | `WorkflowGraphView.jsx`, `TaskInspectorDrawer.jsx` | **WR** | Level-based layout from real data. Only renders after the run finishes (no live updates). |
+| Selection view | `AgentSelectionView.jsx` | **WR** | Renders real candidate scores. Good basis for the Routing Inspector. |
+| Trace view | `ExecutionTraceView.jsx` | **WR** | Real events; exposes delete buttons (remove). |
+| Context view | `SharedContextView.jsx` | **WR** | Real context dump. |
+| Final result view | `FinalResultView.jsx` | **B** | Reads outputs by fixed IDs `T1..T6`, which do not match the dynamic plan; falls back to **hardcoded narrative** ("96.8% statistical confidence", "concurrently in parallel"). |
+| Capability view | `CapabilityDiscoveryView.jsx` | **W** | Real aggregation over agents. |
+| Unused | `MetricsOverview.jsx`, `HeroOverview.jsx` | — | MetricsOverview is not mounted. Hero is marketing copy. |
+| Theme | `styles.css` | **WR** | Palette already matches the target (dark navy, restrained blue). Port tokens to Tailwind config. |
+| Build | `frontend/dist`, Vite | **W** | `vite build` succeeds. `dist/` is committed build output (should be ignored). |
+| Docker / Compose | — | **N** | No Dockerfile or compose file. Docker is **not installed** on this machine. |
+| PostgreSQL / SQLAlchemy / Alembic | — | **N** | |
+| Redis | — | **N** (P2) | |
+| LLM gateway (Ollama/cloud) | — | **N** | No LLM call anywhere despite "Cognitive Planner" naming. |
+| WebSocket events | — | **N** | |
+| Auth / API versioning | — | **N** | |
+| OpenTelemetry / structured logging | — | **N** | `print()` only. |
+| Version control | — | **N** | Folder is not a git repository. |
+
+## 3. Agent-by-agent assessment
+
+| Agent | Real processing? | Fabricated / hardcoded content | Verdict |
+|---|---|---|---|
+| DataAnalystAgent | Yes — loads CSV, per-column stats | `missing_values` is always `{col: 0}`; summary always says "0 missing values" | Refactor → Data Ingestion + Data Profiling agents |
+| AnomalyDetectionAgent | Yes — z-score + IQR per numeric column | Reads `T1` by literal ID, then scans all outputs for a `records` key | Refactor (explicit inputs) |
+| StatisticalAnalysisAgent | Yes — per-component stats | Guesses group column from a fixed name list | Refactor; add correlation (name promises it, code doesn't) |
+| VerificationAgent | Minimal — re-applies `z >= 1.5` to anomalies that already passed `z >= 2.0`, so it confirms everything | `confidence: 0.968` constant; status always `VERIFIED` | **Rebuild** as genuinely independent check (e.g. robust MAD / leave-one-out recompute) |
+| RiskAnalysisAgent | Partial — maps z to severity bands | `prioritized_actions` hardcoded to "PaymentGateway" text regardless of data | Refactor |
+| ResearchAgent | **No** — returns three constant latency numbers | Entire output | **Rebuild** (LLM-backed, clearly labelled as model-generated; local knowledge file as offline fallback) |
+| ReportAgent | Assembles real upstream numbers | "0.0% false-positive rate", hardcoded parallel-task claim, template prose, doc-mode "99.0% verification index" | **Rebuild** (deterministic facts section + optional LLM narrative, labelled) |
+| TextSummarizerAgent | No summarization — selects first lines into templates | Template prose | Keep out of incident demo; decide fate (see decisions D-09) |
+| DataQualityAgent | Loads data only | `quality_score: 0.995`, `missing_values_count: 0` constants | Rebuild into Data Profiling |
+| VisualizationAgent | **No** | Constant chart spec `["row_4","row_8"]` | Remove from default registry or rebuild |
+| CoordinatorSynthesisAgent | **No** | `integrated_agents_count: 6` constant | Remove (orchestrator's job) |
+| GenericCustomAgent | No-op unless capabilities include anomaly keywords | — | Replace with HTTP agent adapter in Part II |
+
+Static agent metadata (reliability 0.92–0.98, performance 0.89–0.96) is invented and starts every process with fake history. It must come from persisted execution history with a neutral prior.
+
+## 4. Verified defects (probe results)
+
+1. **Cross-run context corruption** — two concurrent `execute_workflow` calls with different CSVs both processed the second CSV. Root cause: `SharedContext._task_workflow_map["T1"]` is global.
+2. **No eligibility filtering** — unmatched capability still routes to the highest-scoring unrelated agent.
+3. **Demo does not run in parallel** — default prompt yields linear `T1→T2→T3→T4`; report still claims "T2 and T3 executed concurrently".
+4. **Fabricated metrics** — 96.8% confidence, 0.0% false-positive rate, 99.5% quality, benchmark latencies.
+5. **Failure handling** — failed task → workflow `FAILED`, but dependents stay `PENDING`, no retry, no attempt history; agent with no match raises out of the engine (HTTP 500).
+6. **Artificial latency** — `asyncio.sleep(0.4)` in every task plus `sleep(0.1–0.2)` inside several agents.
+7. **Synchronous orchestration** — `POST /orchestrate` holds the HTTP request open for the whole run; UI cannot show live progress.
+8. **Agent coupling by output shape** — downstream agents find inputs by scanning for keys like `"anomalies"`/`"records"`; contradicts the "replaceable agents" requirement.
+9. **Silent input substitution** — empty or malformed input silently becomes the sample dataset or "document text".
+10. **Audit trail is mutable** — trace events can be deleted via API.
+11. **Timestamps** — local time strings without date/TZ.
+
+## 5. Database & API assessment
+
+- **Database:** none. All state (agents, runs, context, traces) is process memory. Required Part I entities: agents, agent_capabilities, agent_health, agent_performance (or derived from attempts), workflows, workflow_tasks, runs, task_executions, task_attempts, execution_events, context_entries, artifacts (P2), llm_usage, audit_log (P2).
+- **API:** functional but unversioned, unauthenticated, synchronous. Target shape: `/api/v1/...`; `POST /runs` returns `202 {run_id}`; `GET /runs/{id}`, `/runs/{id}/tasks`, `/runs/{id}/events`, `/runs/{id}/context`, `/runs/{id}/selections`; `POST /runs/{id}/cancel`; `WS /api/v1/runs/{id}/stream`; `/agents`, `/agents/{id}`, `/agents/{id}/health`; `/capabilities`; `/selection/preview`; `/models/health`; `/health/live`, `/health/ready`. Keep the old routes temporarily as thin shims so the current UI keeps working during migration.
+
+## 6. Dependency & technology assessment
+
+| Item | Current | Assessment |
+|---|---|---|
+| Python | 3.12.10 locally | Good. |
+| fastapi, uvicorn, pydantic v2 | Unpinned `>=` | Keep; pin via lock (pip-tools or uv). |
+| pandas, numpy | Used for real work | Keep. |
+| pypdf | PDF text extraction for doc mode | Keep only if document mode is retained (D-09). |
+| python-multipart | Unused (no form/file endpoint) | Will be used when CSV upload moves to multipart. |
+| Node | v24.15.0 | Fine. |
+| react 18, vite 5, lucide-react | JS only | Add TypeScript, Tailwind, React Router, TanStack Query (justified: server-state caching/polling replaces hand-rolled `setInterval`). Graph: React Flow (`@xyflow/react`) for the DAG view — justified, hand-rolled layout won't scale. |
+| Missing backend deps | — | SQLAlchemy 2 (async) + asyncpg, Alembic, pydantic-settings, httpx (LLM + HTTP agents), structlog, opentelemetry-sdk/instrumentation-fastapi, pytest-asyncio. No LangChain/LlamaIndex: a ~300-line gateway is clearer and easier to defend. |
+| Docker | Not installed | **Blocker for Postgres/Compose verification on this machine.** Need Docker Desktop (WSL2) or a native PostgreSQL install. |
+
+## 7. Part I gap analysis (against the brief's Part I list)
+
+| Part I requirement | Today | Gap |
+|---|---|---|
+| Working backend/frontend | Yes (in-memory) | Persist, version API, async runs |
+| Database | None | Full schema + Alembic |
+| Actual agent execution | Partly real, partly fabricated | Rebuild 8 incident agents on real computation |
+| DAG workflows + parallelism | Engine supports it; demo doesn't exercise it | Explicit incident DAG with parallel branches; bounded concurrency |
+| Agent contract | Minimal | Full contract + AgentResult + schema validation |
+| Two-stage selection | Stage 2 only | Hard filter, history-derived metrics, configurable weights, explanation object, persisted decisions |
+| Local + cloud LLM | None | Model gateway (Ollama + one cloud adapter), JSON mode + Pydantic validation, usage tracking |
+| LLM planner with validation | Rule-based only | LLM planner → validated DAG; rule planner as fallback |
+| Reliability (9 states, retry, timeout, cancel) | 5 states, none of the rest | Implement in engine + attempts table |
+| Persistent execution state | None | Runs/tasks/attempts/events/context in Postgres |
+| Telemetry | In-memory trace | Persisted events, structured logs, OTel spans, WebSocket stream |
+| Dashboard (9 screens, TS/Tailwind) | 6 JS tabs | Port + add Agent Details, Workflow Builder, Routing Inspector, Settings, live monitor |
+| Docker deploy | None | Dockerfiles + compose (api, web, postgres, ollama optional) |
+| Tests | 6 unit tests | API, persistence, failure, concurrency, selection, planner-validation tests |
+
+Rough completion against Part I scope: **~25–30%** (the DAG core, stats tooling, scoring formula and UI skeleton are real; persistence, LLM, reliability, contracts and most of the demo's agent logic are not).

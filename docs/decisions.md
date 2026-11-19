@@ -1,0 +1,44 @@
+# EAOS Architecture Decisions
+
+Lightweight ADR log. Status values: **Proposed** (awaiting review), **Accepted**, **Superseded**. All entries below were proposed on 2026-11-19 after the repository audit.
+
+---
+
+### D-01 Evolve the existing codebase in place; no rewrite — Proposed
+The DAG core (`task_graph.py`), statistics tooling (`python_calc.py`), CSV loading, the weighted scoring formula and the UI skeleton are real and tested. Rewriting them gains nothing. Files are moved into the new package layout and refactored behind tests. Rebuilt outright: `engine.py` run loop, `shared_context.py`, and agents whose output is fabricated (see implementation-status §3).
+
+### D-02 Put the project under git before any change — Proposed
+The folder has no version control; `../EAOS.zip` is the only backup. First commit = audited baseline, so every later change is reviewable and reversible.
+
+### D-03 PostgreSQL + SQLAlchemy 2 (async, asyncpg) + Alembic — Proposed
+Mandated stack; async fits the asyncio runtime. Tests run against a real Postgres (compose service or local install) rather than SQLite, to avoid dialect drift (UUID, JSONB, timestamptz). Docker is not installed on the dev machine, so this needs Docker Desktop or a native Postgres — **needs owner decision**.
+
+### D-04 Redis deferred to Part II — Proposed
+Part I runs execution in-process; nothing needs a broker or shared cache yet. Adding Redis now would be an unused container. It enters with distributed workers.
+
+### D-05 Asynchronous run API + WebSocket stream — Proposed
+`POST /api/v1/runs` returns 202 with `run_id`; execution continues in a background task; events are persisted and pushed over WebSocket. Replaces the blocking `POST /orchestrate`, which is kept as a deprecated shim until the new UI lands.
+
+### D-06 Run-scoped context passed explicitly to agents — Proposed
+Fixes the verified cross-run corruption bug (global `task_id → workflow_id` map). Agents get a `TaskContext` with resolved inputs from declared upstream fields instead of searching all outputs for magic keys.
+
+### D-07 Planner = LLM planner with mandatory validation, rule planner as fallback — Proposed
+The existing keyword planner is retained as `RulePlanner` (offline mode, and fallback when an LLM plan fails validation twice). LLM output is parsed into `PlanSpec` (Pydantic) and passed through the same compiler/validator as any other plan.
+
+### D-08 Model gateway built on httpx, no LangChain/LlamaIndex — Proposed
+Needs: two providers, JSON mode, schema validation, retries, usage tracking. ~300 lines of owned code are easier to test and explain in a viva than a framework. Cloud adapter targets the OpenAI-compatible chat API first (works with many vendors); an Anthropic adapter can be added behind the same interface.
+
+### D-09 Document/PDF summarization path — Proposed (needs owner decision)
+The current build has a PDF ingestion + "summarizer" path that is mostly templated text. Options: (a) keep it as a separate, honest LLM-backed `document_summarization` agent outside the incident demo; (b) drop it from Part I. Recommendation: (a), low effort once the gateway exists. Not removing without approval.
+
+### D-10 Remove fabricated values and filler agents — Proposed
+Hardcoded confidence (96.8%), FPR (0.0%), quality (99.5%), benchmark latencies, chart specs, and the Visualization/Coordinator agents that do no work. Seeded agent reliability/performance numbers replaced by history-derived metrics with a neutral prior. Required by the "no fabricated telemetry" rule.
+
+### D-11 Frontend: incremental migration to TypeScript + Tailwind — Proposed
+Add TS (`allowJs`) and Tailwind, port screen by screen, reusing the existing colour tokens (already on-brief). Add React Router and TanStack Query (server-state polling/caching), and `@xyflow/react` for the DAG view. Remove trace-delete UI.
+
+### D-12 Authentication in Part I = static API key(s) from env — Proposed
+Enough to stop the API being open, without building user management. OIDC/RBAC/tenancy in Part II.
+
+### D-13 Agent performance derived, not stored — Proposed
+Reliability/latency are computed from `task_attempts` (rolling window, Beta(2,2) prior) rather than mutable floats on the agent row, so they are auditable and survive restarts.
