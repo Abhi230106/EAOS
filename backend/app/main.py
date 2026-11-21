@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
+from app.db.session import dispose_engine
 from app.api.routes import router
 from app.registry.registry import agent_registry
 from app.agents.initial_agents import (
@@ -33,6 +34,7 @@ async def lifespan(app: FastAPI):
     agent_registry.register_agent(TextSummarizerAgent())
     logger.info("agents registered", extra={"agent_count": len(agent_registry.list_agents())})
     yield
+    await dispose_engine()
 
 app = FastAPI(
     title="Enterprise Agent Orchestration System (EAOS)",

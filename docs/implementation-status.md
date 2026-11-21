@@ -5,8 +5,12 @@
 | Date | Stage | Change | Verified by |
 |---|---|---|---|
 | 2026-11-19 | 0 | Git repo initialised (`main`); commit 1 is the unmodified Antigravity baseline. `.gitignore` excludes `dist/`, `node_modules/`, caches, `.env`. Runtime deps pinned (`requirements.txt`), dev deps split (`requirements-dev.txt`), `pytest.ini` so tests run from repo root or `backend/`. `.env.example` added. | 6/6 tests pass from both locations; `pip install --dry-run` resolves pins |
+| 2026-11-20 | 1 | Package layout per architecture.md (`git mv`, history kept): `config→core/config`, `models/schemas→contracts/workflow`, `agents/registry→registry/`, `capabilities/discovery→selection/`, `planner/cognitive_planner→planning/rule_planner` (class renamed `RulePlanner`), `orchestration/task_graph→compiler/`, `orchestration/engine→runtime/`, `observability/tracer→telemetry/`. New: pydantic-settings config (`.env`, weight-sum validation), stdlib structured logging (text/JSON, contextvar-bound run/task ids), `ErrorCode`/`EAOSError`, contracts (`AgentContract`, `AgentResult`, `RetryPolicy`, 9-state `TaskState` + transition table, `RunState`, `TaskSpec`/`PlanSpec`). CORS wildcard regex removed (origins from `CORS_ORIGINS`). No other runtime behaviour change; contracts not yet wired into the engine. | 29/29 tests (23 new: contracts, settings, logging, API smoke incl. CORS); live uvicorn `/health` + `/orchestrate` 5/5 tasks COMPLETED; JSON log line emitted |
+| 2026-11-22 | 2 | Docker Desktop 4.99 installed (engine 29.9.3, Compose v5.7). `docker-compose.yml`: `postgres:17-alpine`, host port 5433, healthcheck, init script creating `eaos_test`. SQLAlchemy 2 async + asyncpg; 13 tables (agents, agent_capabilities, agent_health_checks, workflows, workflow_tasks, datasets, runs, run_tasks, task_attempts, selection_decisions, execution_events, context_entries, llm_usage): UUID PKs, timestamptz, FKs, indexes, CHECK-constrained enums, identity `seq` on events. Alembic async env + initial migration `fb877a79ba24`. `AgentRepository` (contract upsert, all-capabilities query, health), `RunRepository` (run from PlanSpec, lifecycle-checked transitions, attempts, selections, events, versioned run-scoped context serialised by advisory lock, D-14). `/health/live`, `/health/ready` (DB + revision). Not yet used by the engine or legacy API (Stages 3–4). | 46/46 tests (16 DB tests on real Postgres, 2 readiness); upgrade→downgrade→upgrade round trip and `alembic check` (no drift); 10 concurrent context writers get versions 1..10; Postgres stopped → DB tests skip cleanly (30 pass, 16 skip); live uvicorn `/health/ready` 200 at `fb877a79ba24` |
 
-Open owner decisions: D-03 (Docker Desktop vs. native PostgreSQL — Docker not installed), D-09 (document summarisation path; recommendation (a) assumed unless told otherwise).
+Open owner decisions: D-09 (document summarisation path; recommendation (a) assumed unless told otherwise). D-03 resolved: Docker Desktop installed 2026-11-22.
+
+Module paths in the audit tables below are the as-audited paths; the Stage 1 row says where each moved.
 
 ---
 
@@ -75,8 +79,8 @@ No database, no migrations, no Docker files, no Redis, no LLM integration of any
 | Unused | `MetricsOverview.jsx`, `HeroOverview.jsx` | — | MetricsOverview is not mounted. Hero is marketing copy. |
 | Theme | `styles.css` | **WR** | Palette already matches the target (dark navy, restrained blue). Port tokens to Tailwind config. |
 | Build | `frontend/dist`, Vite | **W** | `vite build` succeeds. `dist/` is committed build output (should be ignored). |
-| Docker / Compose | — | **N** | No Dockerfile or compose file. Docker is **not installed** on this machine. |
-| PostgreSQL / SQLAlchemy / Alembic | — | **N** | |
+| Docker / Compose | `docker-compose.yml` | **P** (Stage 2) | Postgres service only; api/web images in Stage 11. |
+| PostgreSQL / SQLAlchemy / Alembic | `app/db/`, `migrations/` | **W** (Stage 2) | Schema, migration and repositories tested on real Postgres; not yet wired into runtime/API. |
 | Redis | — | **N** (P2) | |
 | LLM gateway (Ollama/cloud) | — | **N** | No LLM call anywhere despite "Cognitive Planner" naming. |
 | WebSocket events | — | **N** | |

@@ -3,19 +3,28 @@
 Final-year project: an agent orchestration control plane + runtime. Originally built in Google Antigravity ("Phase 1"); now being evolved, not rewritten. Read `docs/implementation-status.md` before changing anything — it records what is actually working vs. fabricated.
 
 ## Layout
-- `backend/` — FastAPI app (`app/`), tests in `backend/tests/`. Python 3.12.
+- `backend/` — FastAPI app (`app/`), tests in `backend/tests/`, Alembic in `backend/migrations/`. Python 3.12.
+  - `core/` settings (pydantic-settings, `.env`), logging (`get_logger`, `bind_log_context`), error codes
+  - `contracts/` `agent.py` (AgentContract, AgentResult), `plan.py` (TaskSpec, PlanSpec), `enums.py` (TaskState etc.), `workflow.py` (legacy Task/Workflow DTOs still used by the engine)
+  - `db/` `base.py` (naming convention, UUID/timestamptz helpers), `session.py` (engine, `get_session`, `database_status`), `models/` (13 tables), `repositories/` (`AgentRepository`, `RunRepository`: they flush, callers commit)
+  - `registry/`, `selection/`, `planning/` (RulePlanner), `compiler/` (TaskGraph), `runtime/` (engine), `context/`, `telemetry/` (tracer), `tools/`, `agents/`, `api/`
+- `docker-compose.yml` — Postgres (Stage 2); api/web services come in Stage 11.
 - `frontend/` — React 18 + Vite (currently JSX; migrating to TS + Tailwind).
 - `docs/` — `architecture.md` (target), `implementation-status.md` (audit), `decisions.md` (ADRs), `roadmap.md`.
 - `scratch/` — ad-hoc scripts, not tests.
 
 ## Commands
+- Database: `docker compose up -d postgres` (repo root; Postgres 17 on host port 5433, dbs `eaos` + `eaos_test`), then `cd backend && python -m alembic upgrade head`
+- New migration: `cd backend && python -m alembic revision --autogenerate -m "..."`, review it, then `python -m alembic check` must report no drift
 - Install backend deps: `pip install -r backend/requirements-dev.txt` (runtime pins in `requirements.txt`)
-- Backend tests: `python -m pytest backend -q` from repo root, or `python -m pytest -q` inside `backend/` (config in `backend/pytest.ini`)
+- Backend tests: `python -m pytest backend -q` from repo root, or `python -m pytest -q` inside `backend/` (config in `backend/pytest.ini`). `db`-marked tests use `eaos_test`, rebuild the schema via Alembic each session, and skip if Postgres is down
 - Backend dev server: `cd backend && python -m uvicorn app.main:app --reload --port 8000`
 - Frontend dev: `cd frontend && npm run dev` (http://localhost:5173)
 - Frontend build: `cd frontend && npm run build`
 
 ## Conventions
+- Docker CLI may be missing from older shells' PATH; it lives in `C:\Program Files\Docker\Docker\resources\bin`.
+- When editing docs from Python on Windows, pass `encoding="utf-8"` to `read_text`/`write_text` (the default is cp1252, so non-ASCII search strings silently fail to match).
 - Logging: `from app.core.logging import get_logger`; never `print`. Settings: `from app.core.config import settings`.
 - New domain types go in `contracts/`; raise `EAOSError(ErrorCode.X, ...)` for classified failures.
 

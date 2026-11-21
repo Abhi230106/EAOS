@@ -13,7 +13,7 @@ The DAG core (`task_graph.py`), statistics tooling (`python_calc.py`), CSV loadi
 The folder has no version control; `../EAOS.zip` is the only backup. First commit = audited baseline, so every later change is reviewable and reversible.
 
 ### D-03 PostgreSQL + SQLAlchemy 2 (async, asyncpg) + Alembic — Accepted 2026-11-20
-Mandated stack; async fits the asyncio runtime. Tests run against a real Postgres rather than SQLite, to avoid dialect drift (UUID, JSONB, timestamptz). **Environment: Docker Desktop (WSL2 backend)**, chosen by the owner 2026-11-20. Postgres runs as a Compose service for both development and tests, so the same file also serves the Part I Docker deliverable. Docker Desktop is installed manually by the owner (admin installer + licence acceptance).
+Mandated stack; async fits the asyncio runtime. Tests run against a real Postgres rather than SQLite, to avoid dialect drift (UUID, JSONB, timestamptz). **Environment: Docker Desktop (WSL2 backend)**, chosen by the owner 2026-11-20. Postgres runs as a Compose service for both development and tests, so the same file also serves the Part I Docker deliverable. Docker Desktop 4.99 installed via winget on 2026-11-22 with the owner's permission. Postgres listens on host port **5433** (not 5432) so it can't collide with a native install. Enums are stored as VARCHAR + CHECK constraints rather than native PG enums, so adding a state is a one-line migration.
 
 ### D-04 Redis deferred to Part II — Accepted 2026-11-19
 Part I runs execution in-process; nothing needs a broker or shared cache yet. Adding Redis now would be an unused container. It enters with distributed workers.
@@ -44,3 +44,6 @@ Enough to stop the API being open, without building user management. OIDC/RBAC/t
 
 ### D-13 Agent performance derived, not stored — Accepted 2026-11-19
 Reliability/latency are computed from `task_attempts` (rolling window, Beta(2,2) prior) rather than mutable floats on the agent row, so they are auditable and survive restarts.
+
+### D-14 Shared context = append-only versioned rows, serialised per key with an advisory lock — Accepted 2026-11-22
+Each write adds `(run_id, key, version+1)`; nothing is overwritten, so the Context screen can show history and a failed task can't corrupt an earlier value. An optimistic retry-on-unique-violation approach was tried first and **failed under test** (4 concurrent writers exhausted 3 retries). It was replaced by `pg_advisory_xact_lock(hash(run, key))`, which serialises only writers of the same key, holds until the caller's transaction ends, and gives gap-free versions (verified with 10 concurrent writers).

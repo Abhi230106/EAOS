@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Response, status
+from app.db.session import database_status
 from typing import List, Dict, Any
 from app.contracts.workflow import (
     Agent as AgentModel, OrchestrateRequest, OrchestrateResponse,
@@ -20,6 +21,18 @@ def get_health():
         "phase": 1,
         "active_agents": len(agent_registry.list_agents())
     }
+
+@router.get("/health/live")
+def get_liveness():
+    return {"status": "ok"}
+
+@router.get("/health/ready")
+async def get_readiness(response: Response):
+    db = await database_status()
+    ready = bool(db["ok"])
+    if not ready:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return {"status": "ready" if ready else "not_ready", "checks": {"database": db}}
 
 @router.get("/agents", response_model=List[AgentModel])
 def list_agents():

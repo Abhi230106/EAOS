@@ -5,6 +5,10 @@ uvicorn==0.42.0
 pydantic==2.11.10
 pydantic-settings==2.14.2  # typed settings from env / .env
 python-dotenv==1.1.1  # .env loading for pydantic-settings
+SQLAlchemy==2.0.48  # ORM, async (D-03)
+asyncpg==0.32.0  # PostgreSQL async driver (D-03)
+greenlet==3.3.2  # required by SQLAlchemy asyncio
+alembic==1.20.1  # schema migrations (D-03)
 pandas==2.3.3
 numpy==2.2.6
 python-multipart==0.0.22

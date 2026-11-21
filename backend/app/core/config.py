@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     LOG_FORMAT: Literal["text", "json"] = "text"
 
+    # PostgreSQL (asyncpg driver). Defaults match docker-compose.yml for local development only.
+    DATABASE_URL: str = "postgresql+asyncpg://eaos:eaos_dev@localhost:5433/eaos"
+    TEST_DATABASE_URL: str = "postgresql+asyncpg://eaos:eaos_dev@localhost:5433/eaos_test"
+    DB_POOL_SIZE: int = Field(default=10, ge=1, le=100)
+    DB_ECHO: bool = False
+
     # Comma-separated in the environment, e.g. CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
     CORS_ORIGINS: Annotated[list[str], NoDecode] = [
         "http://localhost:5173",
