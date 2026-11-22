@@ -6,33 +6,43 @@ from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
 from app.db.session import dispose_engine
 from app.api.routes import router
+from app.api.errors import install_error_handlers
+from app.api.v1.agents import router as v1_agents_router
+from app.agents.builtin import builtin_agents
+from app.db.session import get_sessionmaker
+from app.registry.catalog import agent_catalog
 from app.registry.registry import agent_registry
-from app.agents.initial_agents import (
-    DataAnalystAgent, AnomalyDetectionAgent, StatisticalAnalysisAgent,
-    ResearchAgent, VerificationAgent, RiskAnalysisAgent,
-    ReportAgent, DataQualityAgent, VisualizationAgent, CoordinatorSynthesisAgent,
-    TextSummarizerAgent
-)
 
 configure_logging(settings.LOG_LEVEL, settings.LOG_FORMAT)
 logger = get_logger(__name__)
 
 
+async def _sync_registry() -> None:
+    """Persist built-in contracts and run health checks. The app still starts if the DB is down."""
+    try:
+        async with get_sessionmaker()() as session:
+            result = await agent_catalog.sync_to_db(session)
+            checks = await agent_catalog.check_all(session)
+            await session.commit()
+        logger.info("registry persisted", extra={"synced": len(result["synced"]),
+                                                 "orphaned": len(result["orphaned"]),
+                                                 "health_checks": len(checks)})
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("registry not persisted; /api/v1 will report the database as unavailable",
+                       extra={"error": f"{type(exc).__name__}: {exc}"})
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Register core specialized agents on startup
-    agent_registry.register_agent(DataAnalystAgent())
-    agent_registry.register_agent(AnomalyDetectionAgent())
-    agent_registry.register_agent(StatisticalAnalysisAgent())
-    agent_registry.register_agent(ResearchAgent())
-    agent_registry.register_agent(VerificationAgent())
-    agent_registry.register_agent(RiskAnalysisAgent())
-    agent_registry.register_agent(ReportAgent())
-    agent_registry.register_agent(DataQualityAgent())
-    agent_registry.register_agent(VisualizationAgent())
-    agent_registry.register_agent(CoordinatorSynthesisAgent())
-    agent_registry.register_agent(TextSummarizerAgent())
+    # Built-in agents go into both the legacy in-memory registry (used by the
+    # legacy /orchestrate engine) and the catalog (executable implementations
+    # for the DB-backed registry). Idempotent across repeated lifespans (tests).
+    for agent in builtin_agents():
+        agent_registry.register_agent(agent)
+        if agent_catalog.get(agent.id) is None:
+            agent_catalog.add(agent)
     logger.info("agents registered", extra={"agent_count": len(agent_registry.list_agents())})
+    await _sync_registry()
     yield
     await dispose_engine()
 
@@ -52,8 +62,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Attach API routes
+install_error_handlers(app)
+
+# Legacy (unversioned) routes used by the current UI; deprecated, removed in Stage 10.
 app.include_router(router)
+app.include_router(v1_agents_router, prefix="/api/v1")
 
 if __name__ == "__main__":
     import uvicorn

@@ -7,8 +7,8 @@ from app.main import app
 
 
 @pytest.mark.db
-def test_ready_when_database_migrated(test_db_url, monkeypatch):
-    monkeypatch.setattr(settings, "DATABASE_URL", test_db_url)
+def test_ready_when_database_migrated(test_db_url):
+    assert settings.DATABASE_URL == test_db_url  # conftest points the app at the test DB
     with TestClient(app) as client:
         res = client.get("/health/ready")
     assert res.status_code == 200

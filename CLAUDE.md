@@ -26,6 +26,7 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Docker CLI may be missing from older shells' PATH; it lives in `C:\Program Files\Docker\Docker\resources\bin`.
 - When editing docs from Python on Windows, pass `encoding="utf-8"` to `read_text`/`write_text` (the default is cp1252, so non-ASCII search strings silently fail to match).
 - Logging: `from app.core.logging import get_logger`; never `print`. Settings: `from app.core.config import settings`.
+- New agents: subclass `BaseAgent`, declare `permitted_tools` truthfully, add to `agents/builtin.py`. Errors in v1 handlers: raise `EAOSError`; the handler maps codes to HTTP status.
 - New domain types go in `contracts/`; raise `EAOSError(ErrorCode.X, ...)` for classified failures.
 
 ## Hard rules for this project
@@ -42,7 +43,8 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 
 ## Known traps in the current code (until fixed)
 - `SharedContext` maps bare task IDs ("T1") globally → concurrent runs corrupt each other.
-- `CapabilityDiscovery` has no eligibility filter; an unrelated agent is chosen when nothing matches.
+- Legacy `selection/discovery.py` (used by `/orchestrate`) has no eligibility filter; an unrelated agent is chosen when nothing matches. `/api/v1/discovery` is correct; the engine switches over in Stages 4–5.
+- Two registries coexist until Stage 10: legacy in-memory `agent_registry` (legacy routes/engine) and DB-backed `/api/v1` via `agent_catalog`. Built-ins come from `app/agents/builtin.py` for both.
 - `FileTool.load_csv_data` silently substitutes a sample dataset for empty input.
 - `runtime/engine.py` has an artificial `asyncio.sleep(0.4)` per task.
 - `FinalResultView.jsx` reads outputs by fixed IDs T1–T6 and has hardcoded fallback text.

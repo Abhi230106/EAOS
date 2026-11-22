@@ -93,7 +93,8 @@ class DataAnalystAgent(BaseAgent):
             reliability=0.98,
             availability=1.0,
             performance=0.94,
-            status="ONLINE"
+            status="ONLINE",
+            permitted_tools=("file_tool", "python_calc")
         )
 
     async def execute(self, task: Task, context: SharedContext, tracer: ExecutionTracer, tool_fabric: ToolFabric) -> Dict[str, Any]:
@@ -134,7 +135,8 @@ class AnomalyDetectionAgent(BaseAgent):
             reliability=0.96,
             availability=1.0,
             performance=0.95,
-            status="ONLINE"
+            status="ONLINE",
+            permitted_tools=("python_calc",)
         )
 
     async def execute(self, task: Task, context: SharedContext, tracer: ExecutionTracer, tool_fabric: ToolFabric) -> Dict[str, Any]:
@@ -179,7 +181,8 @@ class StatisticalAnalysisAgent(BaseAgent):
             reliability=0.94,
             availability=1.0,
             performance=0.91,
-            status="ONLINE"
+            status="ONLINE",
+            permitted_tools=("python_calc",)
         )
 
     async def execute(self, task: Task, context: SharedContext, tracer: ExecutionTracer, tool_fabric: ToolFabric) -> Dict[str, Any]:
@@ -717,7 +720,8 @@ class DataQualityAgent(BaseAgent):
             reliability=0.96,
             availability=1.0,
             performance=0.93,
-            status="ONLINE"
+            status="ONLINE",
+            permitted_tools=("file_tool",)
         )
 
     async def execute(self, task: Task, context: SharedContext, tracer: ExecutionTracer, tool_fabric: ToolFabric) -> Dict[str, Any]:
@@ -803,7 +807,8 @@ class GenericCustomAgent(BaseAgent):
             reliability=reliability,
             availability=availability,
             performance=performance,
-            status="ONLINE"
+            status="ONLINE",
+            permitted_tools=("file_tool", "python_calc")
         )
 
     async def execute(self, task: Task, context: SharedContext, tracer: ExecutionTracer, tool_fabric: ToolFabric) -> Dict[str, Any]:

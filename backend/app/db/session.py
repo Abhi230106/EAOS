@@ -13,7 +13,9 @@ _sessionmaker: async_sessionmaker[AsyncSession] | None = None
 
 
 def make_engine(url: str, *, pool_size: int = 10, echo: bool = False) -> AsyncEngine:
-    return create_async_engine(url, pool_size=pool_size, pool_pre_ping=True, echo=echo)
+    # Bounded connect timeout so startup/readiness fail fast instead of hanging on an unreachable host.
+    return create_async_engine(url, pool_size=pool_size, pool_pre_ping=True, echo=echo,
+                               connect_args={"timeout": 5})
 
 
 def get_engine() -> AsyncEngine:

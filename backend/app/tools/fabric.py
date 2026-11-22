@@ -7,6 +7,10 @@ class ToolFabric:
         self.calc_tool = PythonCalculationTool()
         self.file_tool = FileTool()
 
+    def available_tools(self) -> list[str]:
+        """Names of the tools this fabric can dispatch to (used by agent health checks)."""
+        return ["file_tool", "python_calc"]
+
     def execute_tool(self, tool_name: str, method_name: str, **kwargs) -> Any:
         if tool_name == "file_tool":
             if hasattr(self.file_tool, method_name):

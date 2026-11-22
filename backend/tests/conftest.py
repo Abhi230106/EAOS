@@ -22,6 +22,13 @@ from app.db.base import Base
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
+# The app (and its startup registry sync) must never write to the development
+# database during tests: point it at the test database for the whole session.
+_DEV_DATABASE_URL = settings.DATABASE_URL
+if settings.TEST_DATABASE_URL == _DEV_DATABASE_URL:
+    raise RuntimeError("TEST_DATABASE_URL must differ from DATABASE_URL")
+settings.DATABASE_URL = settings.TEST_DATABASE_URL
+
 
 def _alembic_config(url: str) -> Config:
     cfg = Config(str(BACKEND_DIR / "alembic.ini"))
@@ -45,8 +52,6 @@ async def _reachable(url: str) -> str | None:
 @pytest.fixture(scope="session")
 def test_db_url() -> str:
     url = settings.TEST_DATABASE_URL
-    if url == settings.DATABASE_URL:
-        pytest.fail("TEST_DATABASE_URL must differ from DATABASE_URL")
     problem = asyncio.run(_reachable(url))
     if problem:
         pytest.skip(f"PostgreSQL test database unreachable ({problem}). Run: docker compose up -d postgres")
@@ -56,13 +61,19 @@ def test_db_url() -> str:
     return url
 
 
-@pytest.fixture
-async def db_engine(test_db_url):
-    engine = create_async_engine(test_db_url)
-    yield engine
+async def _truncate_all(engine) -> None:
     tables = ", ".join(t.name for t in Base.metadata.sorted_tables)
     async with engine.begin() as conn:
         await conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture
+async def db_engine(test_db_url):
+    """Empty test database before and after each test (app startup may have written rows)."""
+    engine = create_async_engine(test_db_url)
+    await _truncate_all(engine)
+    yield engine
+    await _truncate_all(engine)
     await engine.dispose()
 
 
