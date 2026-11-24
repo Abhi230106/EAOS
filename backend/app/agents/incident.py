@@ -1,10 +1,7 @@
-"""v1 incident-analysis agents (Stage 8).
+"""Incident-analysis agents (Stage 8).
 
-Each class subclasses its legacy agent, so the agent id, registry row and the
-legacy ``execute`` used by ``/orchestrate`` stay as they were, and adds the v1
-``run(ctx)``. What changes for both paths: capabilities and descriptions now
-say only what the agent really does (the anomaly detector no longer claims
-``statistical_analysis``; the reporter no longer claims ``summarization``).
+Ids are unchanged from the original build, so attempt history and routing metrics carry
+over. Capabilities say only what each agent really does.
 
 Provenance: computed agents return ``findings_kind=computed`` and every number
 comes from ``stats_tool``. The research agent is model-generated and says so.
@@ -24,11 +21,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from app.agents.base import HealthReport
-from app.agents.initial_agents import (
-    AnomalyDetectionAgent, DataQualityAgent, ReportAgent, ResearchAgent, RiskAnalysisAgent,
-    StatisticalAnalysisAgent, VerificationAgent,
-)
+from app.agents.base import BaseAgent, HealthReport
 from app.contracts.agent import AgentResult, ExecutionMetrics
 from app.contracts.enums import AgentStatus, FindingsKind, RuntimeType
 from app.core.errors import EAOSError, ErrorCode
@@ -60,13 +53,13 @@ def _metrics(result: Any) -> ExecutionMetrics:
 
 
 # =========================================================================== computed
-class DataQualityV1(DataQualityAgent):
+class DataQualityAgent(BaseAgent):
     def __init__(self):
-        super().__init__()
+        super().__init__("agent-data-quality", "Data Quality Agent", "", [])
         self.description = ("Computes data quality facts: missing values per column, completeness, exact duplicate "
                             "rows, constant columns and mostly-numeric columns with non-numeric entries.")
         self.capabilities = ["data_validation", "quality_assessment", "missing_value_detection"]
-        self.permitted_tools = ("file_tool", "stats_tool")  # file_tool: legacy execute; stats_tool: run
+        self.permitted_tools = ("stats_tool",)
         self.input_schema = _schema([])
         self.output_schema = _schema(["findings", "summary"], findings=OBJ, summary=STR, method=STR)
 
@@ -78,13 +71,13 @@ class DataQualityV1(DataQualityAgent):
         return AgentResult.ok({"findings": q, "summary": summary, "method": method})
 
 
-class AnomalyDetectionV1(AnomalyDetectionAgent):
+class AnomalyDetectionAgent(BaseAgent):
     def __init__(self):
-        super().__init__()
+        super().__init__("agent-anomaly-detector", "Anomaly Detection Agent", "", [])
         self.description = ("Flags numeric outliers per column with z-score (|z| >= 3, sample std) and Tukey IQR "
                             "fences (k = 1.5); reports which method flagged each value.")
         self.capabilities = ["anomaly_detection", "outlier_detection"]
-        self.permitted_tools = ("python_calc", "stats_tool")
+        self.permitted_tools = ("stats_tool",)
         self.input_schema = _schema([], columns={"type": "array", "items": STR})
         self.output_schema = _schema(["anomalies", "count", "findings", "summary"], anomalies=ARR, count=INT,
                                      rows_affected=INT, columns=OBJ, method=OBJ, findings=OBJ, summary=STR)
@@ -102,13 +95,13 @@ class AnomalyDetectionV1(AnomalyDetectionAgent):
         return AgentResult.ok({**out, "findings": findings, "summary": summary})
 
 
-class StatisticalAnalysisV1(StatisticalAnalysisAgent):
+class StatisticalAnalysisAgent(BaseAgent):
     def __init__(self):
-        super().__init__()
+        super().__init__("agent-statistical-analyst", "Statistical Analysis Agent", "", [])
         self.description = ("Computes per-component statistics (mean, median, max per numeric column, grouped by "
                             "a detected or given category column) and Pearson correlations between numeric columns.")
         self.capabilities = ["statistical_analysis", "correlation_analysis", "descriptive_statistics"]
-        self.permitted_tools = ("python_calc", "stats_tool")
+        self.permitted_tools = ("stats_tool",)
         self.input_schema = _schema([], group_by=STR)
         self.output_schema = _schema(["group_by", "findings", "summary"], group_by=NULLABLE_STR, groups=OBJ,
                                      correlations=ARR, strong_correlations=ARR, numeric_columns=ARR, method=STR,
@@ -123,9 +116,9 @@ class StatisticalAnalysisV1(StatisticalAnalysisAgent):
         return AgentResult.ok({**out, "findings": findings, "summary": "; ".join(parts) + "."})
 
 
-class VerificationV1(VerificationAgent):
+class VerificationAgent(BaseAgent):
     def __init__(self):
-        super().__init__()
+        super().__init__("agent-verifier", "Verification Agent", "", [])
         self.description = ("Independently re-checks flagged outliers with a robust modified z-score "
                             "(median/MAD, threshold 3.5) that shares no statistic with the detector; reports "
                             "which candidates are confirmed and the agreement rate.")
@@ -151,9 +144,9 @@ class VerificationV1(VerificationAgent):
                                "findings": findings, "summary": summary})
 
 
-class RiskAnalysisV1(RiskAnalysisAgent):
+class RiskAnalysisAgent(BaseAgent):
     def __init__(self):
-        super().__init__()
+        super().__init__("agent-risk-analyst", "Risk Analysis Agent", "", [])
         self.description = ("Classifies confirmed anomalies into severity bands by robust z (critical >= 10, "
                             "high >= 6, medium >= 3.5), ranks affected components and derives actions only "
                             "from those computed facts.")
@@ -203,9 +196,9 @@ class _LLMHealth:
                                                  "model": status.get("default_model")})
 
 
-class ResearchV1(_LLMHealth, ResearchAgent):
+class ResearchAgent(_LLMHealth, BaseAgent):
     def __init__(self):
-        super().__init__()
+        super().__init__("agent-researcher", "Research Agent", "", [])
         self.description = ("LLM-generated operational context for the computed findings: likely causes and "
                             "checks to run. Model-generated, not verified against the data.")
         self.capabilities = ["research", "evidence_analysis", "information_synthesis"]
@@ -269,9 +262,9 @@ def unverified_numbers(narrative: str, facts: Any) -> list[str]:
 ROLES = ("profile", "quality", "anomalies", "statistics", "verification", "risk", "research")
 
 
-class ReportV1(ReportAgent):
+class ReportAgent(BaseAgent):
     def __init__(self):
-        super().__init__()
+        super().__init__("agent-reporter", "Report Agent", "", [])
         self.description = ("Assembles the incident report: a computed facts section from upstream findings and, "
                             "when a model is available, a short narrative labelled model-generated with any "
                             "number it cannot trace to the facts listed.")

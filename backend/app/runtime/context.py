@@ -39,6 +39,7 @@ class TaskContext:
     inputs: dict[str, Any]
     tools: ScopedTools
     dataset_csv: str | None = None
+    artifacts: dict[str, str] = field(default_factory=dict)  # named run inputs (logs, specs, reports, code)
     task_id: uuid.UUID | None = None
     objective: str = ""
     # inputs whose (optional) upstream did not succeed: name -> reason. Agents must say what they lacked.
@@ -52,6 +53,25 @@ class TaskContext:
             raise EAOSError(ErrorCode.PROVIDER_UNAVAILABLE, "no model gateway available", retryable=False)
         return await self.llm.generate(messages, purpose=purpose, run_id=self.run_id, run_task_id=self.task_id,
                                        **kwargs)
+
+    def artifact(self, name: str) -> str:
+        """Text of the named run artifact. Fails clearly (non-retryable) if the run does not have it."""
+        if name in self.artifacts:
+            return self.artifacts[name]
+        available = sorted(self.artifacts) + (["dataset (primary)"] if self.dataset_csv else [])
+        raise EAOSError(ErrorCode.INVALID_INPUT, f"artifact '{name}' was not provided with this run "
+                        f"(available: {available or 'none'})", retryable=False)
+
+    def source(self, default_name: str, input_name: str = "source") -> tuple[str, str]:
+        """Resolve an agent's main input: the artifact named by input ``source`` (or ``default_name``);
+        if the run has no such artifact but has a primary dataset and no named artifacts, use the dataset.
+        Returns (name, text)."""
+        name = self.inputs.get(input_name) or default_name
+        if name in self.artifacts:
+            return name, self.artifacts[name]
+        if not self.artifacts and self.dataset_csv and not self.inputs.get(input_name):
+            return "dataset", self.dataset_csv
+        return name, self.artifact(name)
 
     def emit(self, message: str, **payload: Any) -> None:
         """Record a progress note; persisted as an AGENT_EVENT after the attempt finishes."""

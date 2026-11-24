@@ -28,8 +28,6 @@ class Echo(BaseAgent):
     def __init__(self, key="t-echo", caps=("echo",), **kw):
         super().__init__(key, key, "returns its input", list(caps), retry_policy=FAST_RETRY, **kw)
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         await asyncio.sleep(ctx.inputs.get("sleep", 0))
@@ -44,8 +42,6 @@ class Probe(BaseAgent):
     def __init__(self, key="t-probe", max_concurrency=8):
         super().__init__(key, key, "d", ["probe"], max_concurrency=max_concurrency, retry_policy=FAST_RETRY)
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         Probe.live += 1
@@ -64,8 +60,6 @@ class Flaky(BaseAgent):
     def __init__(self):
         super().__init__("t-flaky", "flaky", "d", ["flaky"], retry_policy=FAST_RETRY)
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         left = Flaky.failures.get(ctx.task_key, 0)
@@ -79,8 +73,6 @@ class Crash(BaseAgent):
     def __init__(self):
         super().__init__("t-crash", "crash", "d", ["crash"], retry_policy=FAST_RETRY)
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         raise RuntimeError("kaboom")
@@ -90,8 +82,6 @@ class Refuse(BaseAgent):
     def __init__(self):
         super().__init__("t-refuse", "refuse", "d", ["refuse"], retry_policy=FAST_RETRY)
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         return AgentResult.fail(ErrorCode.INVALID_INPUT, "bad input")  # not retryable by default
@@ -101,8 +91,6 @@ class Slow(BaseAgent):
     def __init__(self):
         super().__init__("t-slow", "slow", "d", ["slow"], retry_policy=FAST_RETRY, timeout_s=30)
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         await asyncio.sleep(10)
@@ -114,8 +102,6 @@ class Strict(BaseAgent):
         super().__init__("t-strict", "strict", "d", ["strict"], retry_policy=FAST_RETRY,
                          output_schema={"type": "object", "required": ["answer"]})
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         return AgentResult.ok({"wrong": 1})
@@ -125,23 +111,13 @@ class Sneaky(BaseAgent):
     def __init__(self):
         super().__init__("t-sneaky", "sneaky", "d", ["sneaky"], retry_policy=FAST_RETRY, permitted_tools=("python_calc",))
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         ctx.tools.call("file_tool", "load_csv_data", csv_content="a\n1")
         return AgentResult.ok({})
 
 
-class Legacy(BaseAgent):  # only implements the legacy execute()
-    def __init__(self):
-        super().__init__("t-legacy", "legacy", "d", ["legacy_only"])
-
-    async def execute(self, *a):
-        return {}
-
-
-ALL = [Echo, Probe, Flaky, Crash, Refuse, Slow, Strict, Sneaky, Legacy]
+ALL = [Echo, Probe, Flaky, Crash, Refuse, Slow, Strict, Sneaky]
 
 
 @pytest.fixture
@@ -288,12 +264,16 @@ async def test_optional_task_failure_gives_partial_success(manager, sessionmaker
 
 
 async def test_unroutable_task_fails_with_reasons_never_routed_elsewhere(manager, sessionmaker):
+    from app.contracts.agent import AgentContract
+    async with sessionmaker() as s:  # declared in the registry, but nothing in this process can run it
+        await manager._catalog.register_contract(s, AgentContract(agent_id="t-remote", name="remote",
+                                                                  capabilities=("remote_only",)))
+        await s.commit()
     rid = await run_to_end(manager, plan({"key": "q", "caps": ["quantum_teleportation"]},
-                                         {"key": "l", "caps": ["legacy_only"]}))
+                                         {"key": "l", "caps": ["remote_only"]}))
     _, tasks, _ = await load(sessionmaker, rid)
     assert tasks["q"].error["code"] == "NO_ELIGIBLE_AGENT" and tasks["q"].attempt_count == 0
-    assert tasks["l"].error["rejected"] == [{"agent_key": "t-legacy",
-                                             "reason": "not ported to the v1 task-context interface"}]
+    assert tasks["l"].error["rejected"] == [{"agent_key": "t-remote", "reason": "offline"}]
     async with sessionmaker() as s:
         decisions = await RunRepository(s).selections_for_run(rid)
     assert len(decisions) == 2 and all(d.chosen_agent_id is None for d in decisions)

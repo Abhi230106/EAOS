@@ -58,8 +58,6 @@ class SlowProbe(BaseAgent):
     def __init__(self):
         super().__init__("test-slow-probe", "Slow probe", "sleeps", ["slow_probe"])
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         await asyncio.sleep(ctx.inputs.get("sleep", 0.6))
@@ -169,8 +167,6 @@ class Thinker(BaseAgent):
     def __init__(self):
         super().__init__("test-thinker", "Thinker", "asks the model", ["think"])
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         r = await ctx.generate([{"role": "user", "content": "hi"}], purpose="test")

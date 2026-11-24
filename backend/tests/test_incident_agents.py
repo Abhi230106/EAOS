@@ -9,8 +9,8 @@ import pytest
 
 from app.agents.builtin import builtin_agents
 from app.agents.incident import (
-    AnomalyDetectionV1, DataQualityV1, ReportV1, ResearchNotes, ResearchV1, RiskAnalysisV1, StatisticalAnalysisV1,
-    VerificationV1, unverified_numbers,
+    AnomalyDetectionAgent, DataQualityAgent, ReportAgent, ResearchNotes, ResearchAgent, RiskAnalysisAgent, StatisticalAnalysisAgent,
+    VerificationAgent, unverified_numbers,
 )
 from app.contracts.enums import FindingsKind, RunState, TaskState
 from app.core.errors import EAOSError, ErrorCode
@@ -103,31 +103,31 @@ def test_narrative_number_check():
 
 # ------------------------------------------------------------------ agents (no DB)
 async def test_computed_agents_chain_on_one_dataset():
-    anomalies = (await AnomalyDetectionV1().run(ctx_for(AnomalyDetectionV1()))).output
+    anomalies = (await AnomalyDetectionAgent().run(ctx_for(AnomalyDetectionAgent()))).output
     assert anomalies["count"] == 1 and anomalies["findings"]["by_column"] == {"lat": 1}
 
-    verified = (await VerificationV1().run(ctx_for(VerificationV1(), anomalies=anomalies["anomalies"]))).output
+    verified = (await VerificationAgent().run(ctx_for(VerificationAgent(), anomalies=anomalies["anomalies"]))).output
     assert verified["findings"]["confirmed"] == 1 and len(verified["confirmed"]) == 1
 
-    risk = await RiskAnalysisV1().run(ctx_for(RiskAnalysisV1(), confirmed=verified["confirmed"]))
+    risk = await RiskAnalysisAgent().run(ctx_for(RiskAnalysisAgent(), confirmed=verified["confirmed"]))
     assert risk.findings_kind == FindingsKind.COMPUTED
     assert risk.output["group_by"] == "comp" and risk.output["components"][0]["component"] == "b"
     assert risk.output["actions"][0].startswith("Investigate b:")
 
-    stats = (await StatisticalAnalysisV1().run(ctx_for(StatisticalAnalysisV1()))).output
+    stats = (await StatisticalAnalysisAgent().run(ctx_for(StatisticalAnalysisAgent()))).output
     assert stats["group_by"] == "comp" and set(stats["groups"]) == {"a", "b"}
-    quality = (await DataQualityV1().run(ctx_for(DataQualityV1()))).output
+    quality = (await DataQualityAgent().run(ctx_for(DataQualityAgent()))).output
     assert quality["findings"]["completeness"] == 1.0
 
 
 async def test_agents_refuse_missing_dataset_without_substituting_sample_data():
     with pytest.raises(EAOSError) as exc:
-        await AnomalyDetectionV1().run(ctx_for(AnomalyDetectionV1(), csv=None))
+        await AnomalyDetectionAgent().run(ctx_for(AnomalyDetectionAgent(), csv=None))
     assert exc.value.code == ErrorCode.INVALID_INPUT and exc.value.retryable is False
 
 
 async def test_verification_cannot_use_tools_outside_its_contract():
-    agent = VerificationV1()
+    agent = VerificationAgent()
     ctx = ctx_for(agent, anomalies=[])
     with pytest.raises(EAOSError) as exc:
         ctx.tools.call("file_tool", "load_csv_data", csv_content=SMALL)
@@ -136,17 +136,17 @@ async def test_verification_cannot_use_tools_outside_its_contract():
 
 async def test_research_is_labelled_model_generated():
     llm = StubLLM()
-    res = await ResearchV1().run(ctx_for(ResearchV1(), llm=llm, profile_summary="6 rows", anomaly_summary="2 outliers"))
+    res = await ResearchAgent().run(ctx_for(ResearchAgent(), llm=llm, profile_summary="6 rows", anomaly_summary="2 outliers"))
     assert res.findings_kind == FindingsKind.MODEL_GENERATED
     assert res.output["findings"]["model"] == "stub-7b" and "not verified" in res.output["disclaimer"]
     assert llm.calls[0]["purpose"] == "research" and llm.calls[0]["run_id"] is not None
-    assert (await ResearchV1().run(ctx_for(ResearchV1(), llm=llm))).succeeded is False
+    assert (await ResearchAgent().run(ctx_for(ResearchAgent(), llm=llm))).succeeded is False
 
 
 async def test_report_separates_facts_from_narrative_and_flags_untraceable_numbers():
     llm = StubLLM(narrative="Risk is critical with 2 confirmed anomalies; estimated loss 50000 USD.")
     facts = {"risk": {"overall": "critical", "counts": {"critical": 2}}, "verification": {"confirmed": 2}}
-    res = await ReportV1().run(ctx_for(ReportV1(), llm=llm, **facts))
+    res = await ReportAgent().run(ctx_for(ReportAgent(), llm=llm, **facts))
     out = res.output
     assert res.findings_kind == FindingsKind.MIXED and out["narrative_status"] == "generated"
     assert out["unverified_numbers"] == ["50000"]
@@ -154,7 +154,7 @@ async def test_report_separates_facts_from_narrative_and_flags_untraceable_numbe
     assert "## Model-generated interpretation (not verified against the data)" in out["markdown"]
     assert out["missing_sections"]["anomalies"] == "not part of this plan"
 
-    down = await ReportV1().run(ctx_for(ReportV1(), llm=StubLLM(fail=True), **facts))
+    down = await ReportAgent().run(ctx_for(ReportAgent(), llm=StubLLM(fail=True), **facts))
     assert down.succeeded and down.findings_kind == FindingsKind.COMPUTED
     assert down.output["narrative"] is None and down.output["narrative_status"].startswith("unavailable")
 

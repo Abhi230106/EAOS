@@ -10,7 +10,7 @@ import { EventLog } from '../components/EventLog';
 type O = {
   runs: { total: number; by_state: Record<string, number>; last_24h: number; duration_s_p50: number | null; duration_s_p95: number | null };
   attempts: { total: number; success_rate: number | null; duration_ms_p50: number | null; duration_ms_p95: number | null };
-  agents: { total: number; by_status: Record<string, number>; enabled: number; executable: number; v1_ready: number };
+  agents: { total: number; by_status: Record<string, number>; enabled: number; executable: number; runnable: number };
   llm: { calls: number; failed: number; tokens_in: number | null; tokens_out: number | null };
   events: { last_seq: number | null };
   definitions: Record<string, string>;
@@ -52,7 +52,7 @@ export default function Overview() {
           <Stat label="Run time p50 / p95" value={<span className="text-xl">{seconds(o.runs.duration_s_p50)} / {seconds(o.runs.duration_s_p95)}</span>}
             hint="started → finished" />
           <Stat label="Agents online" value={`${o.agents.by_status.ONLINE ?? 0}/${o.agents.total}`}
-            hint={`${o.agents.v1_ready} runnable by the v1 runtime`} />
+            hint={`${o.agents.runnable} runnable now`} />
           <Stat label="Task attempts" value={o.attempts.total} />
           <Stat label="Model calls" value={o.llm.calls} hint={`${o.llm.failed} failed`} tone={o.llm.failed ? 'warn' : undefined} />
           <Stat label="Model tokens in / out" value={<span className="text-xl">{o.llm.tokens_in ?? 0} / {o.llm.tokens_out ?? 0}</span>} />

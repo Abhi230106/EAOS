@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import settings
+from app.agents.builtin import builtin_agents
 from app.main import app
 
 pytestmark = pytest.mark.db
@@ -32,7 +33,8 @@ def _run_profile(c):
 def test_overview_is_computed_from_the_database(client):
     empty = client.get(f"{V1}/overview").json()
     assert empty["runs"]["total"] == 0 and empty["attempts"]["success_rate"] is None  # no data -> no number
-    assert empty["agents"]["total"] == 11 and empty["agents"]["v1_ready"] == 8
+    n = len(builtin_agents())
+    assert empty["agents"]["total"] == n and empty["agents"]["runnable"] <= n
 
     _run_profile(client)
     o = client.get(f"{V1}/overview").json()

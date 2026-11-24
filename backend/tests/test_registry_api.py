@@ -3,6 +3,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agents.base import BaseAgent
+from app.agents.builtin import builtin_agents
+from app.contracts.agent import AgentResult
 from app.main import app
 from app.registry.catalog import agent_catalog
 
@@ -23,7 +25,7 @@ def client(db_engine):  # db_engine empties the test DB before startup sync runs
 
 def test_startup_persists_builtins_with_health(client):
     agents = client.get(f"{V1}/agents").json()
-    assert len(agents) == 11
+    assert len(agents) == len(builtin_agents())
     analyst = next(a for a in agents if a["agent_key"] == "agent-data-analyst")
     assert analyst["executable"] is True
     assert analyst["status"] == "ONLINE"
@@ -123,8 +125,8 @@ def test_discovery_requires_all_capabilities_and_respects_enabled(client):
 
 def test_health_check_reflects_missing_tool(client):
     class NeedsWeb(BaseAgent):
-        async def execute(self, *args):
-            return {}
+        async def run(self, ctx):
+            return AgentResult.ok({})
 
     agent_catalog.add(NeedsWeb("test-needs-web", "Needs Web", "d", ["research"], permitted_tools=("web_search",)))
     try:
@@ -140,8 +142,8 @@ def test_health_check_reflects_missing_tool(client):
 
 def test_orphaned_python_agent_marked_offline_on_startup(db_engine):
     class Temp(BaseAgent):
-        async def execute(self, *args):
-            return {}
+        async def run(self, ctx):
+            return AgentResult.ok({})
 
     agent_catalog.add(Temp("test-temp", "Temp", "d", ["temp_cap"]))
     try:
@@ -154,6 +156,3 @@ def test_orphaned_python_agent_marked_offline_on_startup(db_engine):
     assert row["status"] == "OFFLINE" and row["executable"] is False
 
 
-def test_legacy_routes_still_work_alongside_v1(client):
-    assert client.get("/agents").status_code == 200
-    assert len(client.get(f"{V1}/agents").json()) == 11

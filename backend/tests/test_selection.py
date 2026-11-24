@@ -132,8 +132,6 @@ class _Worker(BaseAgent):
         super().__init__(key, key, "d", ["work"], retry_policy=ONE_TRY)
         self.fails = fails
 
-    async def execute(self, *a):
-        return {}
 
     async def run(self, ctx):
         if self.fails:
@@ -210,10 +208,10 @@ def test_preview_explains_without_persisting(client, test_db_url):
     assert set(top["features"]) == {"capability", "reliability", "availability", "performance"}
     assert top["evidence"]["samples"] == 0 and top["features"]["reliability"] == 0.5
 
-    legacy = client.post("/api/v1/selection/preview", json={"required_capabilities": ["visualization"]}).json()
-    assert legacy["chosen"] is None and legacy["ranked"] == []
-    assert legacy["rejected"] == [
-        {"agent_key": "agent-visualization", "reason": "not ported to the v1 task-context interface"}]
+    client.post("/api/v1/agents", json={"agent_id": "ext-charts", "name": "Charts", "capabilities": ["visualization"]})
+    declared = client.post("/api/v1/selection/preview", json={"required_capabilities": ["visualization"]}).json()
+    assert declared["chosen"] is None and declared["ranked"] == []
+    assert declared["rejected"] == [{"agent_key": "ext-charts", "reason": "offline"}]
 
     async def _decisions():
         engine = create_async_engine(test_db_url)

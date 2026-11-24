@@ -114,3 +114,12 @@ The owner compared four palettes on the live dashboard: Classic (original), Ocea
 * **Contrast rule:** the palette's teal and orange measure only 2.1:1 and 2.6:1 on cream, so text uses darkened shades (#2F6D71, #B03A0A). The raw colours are kept for fills, bars and borders. Every text token was checked to be ≥ 4.5:1 in both themes.
 * **Provenance colours stay separate:** model-generated content keeps a purple in both themes (#6F42B8 light, #C8AEF0 dark), distinct from the teal used for computed content.
 * Classic (lowest contrast of the four, 3.98:1 muted text) and Ocean (hues too close, so status colours stood out less) were retired.
+
+### D-24 Legacy execution path removed; run artifacts added — Accepted 2026-11-24 (owner)
+The owner approved removing the pre-Stage-4 path. Removed: `/orchestrate` and every unversioned route except the health probes (moved to `api/health.py`), the legacy engine, the global `SharedContext` (cross-run corruption bug), legacy discovery (no eligibility filter), the in-memory registry and tracer, the legacy task graph and DTOs, and all `execute()` code in `initial_agents.py`, which held the fabricated values listed in D-10.
+* **Agents kept:** Data Analyst (now `agents/data_analyst.py`) and the seven incident agents (now plain `BaseAgent` subclasses with unchanged ids, so attempt history and routing metrics carry over).
+* **Agents retired:** Visualization and Coordinator, which never did real work (D-10). Their old database rows are reported as OFFLINE ("no implementation loaded").
+* **Text Summarizer kept (D-09, option a):** it is rebuilt as a labelled LLM agent on the v1 runtime.
+* **`FileTool` is now strict.** It no longer substitutes a sample dataset or "document text" for bad input; it raises an error. It also extracts text from PDFs supplied as base64.
+* **Run artifacts:** a run takes up to 10 named text inputs (logs, specs, test reports, code, manifests, exports; 5 MB each, 20 MB in total). They are stored like datasets and linked from the run's options (no migration), and agents read them with `ctx.artifact(name)` / `ctx.source(default)`.
+* `websockets` is now declared in `requirements.txt`. Uvicorn needs it to serve the stream endpoints; it had only been present in the development environment.

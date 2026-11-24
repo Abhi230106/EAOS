@@ -66,8 +66,8 @@ async def overview(session: AsyncSession = Depends(get_session)) -> dict:
                      "duration_ms_p50": _f(latency[0]), "duration_ms_p95": _f(latency[1])},
         "agents": {"total": len(agents), "by_status": by_status, "enabled": sum(1 for a in agents if a.enabled),
                    "executable": sum(1 for a in agents if agent_catalog.is_executable(a.agent_key)),
-                   "v1_ready": sum(1 for a in agents if (impl := agent_catalog.get(a.agent_key)) is not None
-                                   and impl.supports_task_context)},
+                   "runnable": sum(1 for a in agents if a.enabled and a.status.value != "OFFLINE"
+                                   and agent_catalog.is_executable(a.agent_key))},
         "llm": {"calls": llm[0], "failed": llm[1], "tokens_in": llm[2], "tokens_out": llm[3],
                 "cost_usd": _f(llm[4]), "calls_without_price": llm[5]},
         "events": {"last_seq": last_seq},

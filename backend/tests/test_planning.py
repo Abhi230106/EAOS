@@ -62,11 +62,6 @@ def test_rule_plan_spec_report_waits_for_every_branch():
     assert [k for k in keys if k not in consumed] == ["report"]  # nothing left dangling
 
 
-def test_legacy_rule_output_is_unchanged():
-    tasks = rule_planner.plan("Analyze the dataset and detect anomalies", CSV)
-    assert [t.id for t in tasks][:2] == ["T1", "T2"] and tasks[0].required_capabilities == ["dataset_analysis"]
-
-
 # ------------------------------------------------------------ compiler checks
 def test_check_plan_reports_every_issue_at_once():
     plan = PlanSpec(objective="x", planner="manual", tasks=[
@@ -192,9 +187,9 @@ def test_plan_endpoint_uses_live_registry(api):
                                       "depends_on": ["profile"]})
     with api(real, draft({"key": "profile"})) as c:
         body = c.post("/api/v1/plans", json={"objective": "profile and detect", "dataset_csv": CSV}).json()
-    # visualization exists in the registry but its agent isn't ported -> repaired to a runnable plan
+    # no registered agent can chart -> the issue is fed back and the plan is repaired to a runnable one
     assert body["planner_used"] == "llm" and [t["key"] for t in body["plan"]["tasks"]] == ["profile"]
-    assert "no runnable agent" in body["attempts"][0]["issues"][0]
+    assert "task 'chart': unknown capability ['visualization']" in body["attempts"][0]["issues"][0]
 
 
 @pytest.mark.db

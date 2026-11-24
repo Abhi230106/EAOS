@@ -22,11 +22,13 @@ import asyncio
 import hashlib
 import json
 import random
+import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import jsonschema
@@ -56,6 +58,37 @@ logger = get_logger(__name__)
 TERMINAL_RUN_STATES = {RunState.SUCCEEDED, RunState.PARTIALLY_SUCCEEDED, RunState.FAILED, RunState.CANCELLED}
 MAX_DATASET_BYTES = 5 * 1024 * 1024
 INTERRUPTED_MESSAGE = "the API process stopped while this run was in progress; it was not resumed"
+
+
+MAX_ARTIFACTS = 10
+MAX_ARTIFACTS_TOTAL_BYTES = 20 * 1024 * 1024
+_ARTIFACT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
+_CONTENT_TYPES = {".csv": "text/csv", ".json": "application/json", ".xml": "application/xml", ".log": "text/plain",
+                  ".txt": "text/plain", ".md": "text/markdown", ".py": "text/x-python", ".yaml": "application/yaml",
+                  ".yml": "application/yaml", ".toml": "application/toml", ".diff": "text/x-diff"}
+
+
+def _content_type(name: str) -> str:
+    return _CONTENT_TYPES.get(Path(name).suffix.lower(), "text/plain")
+
+
+def validate_artifacts(artifacts: dict[str, str]) -> dict[str, str]:
+    """Names are file-like identifiers; each artifact is non-empty text within the size limits."""
+    if len(artifacts) > MAX_ARTIFACTS:
+        raise EAOSError(ErrorCode.INVALID_INPUT, f"at most {MAX_ARTIFACTS} artifacts per run")
+    total = 0
+    for name, text in artifacts.items():
+        if not _ARTIFACT_NAME.match(name):
+            raise EAOSError(ErrorCode.INVALID_INPUT, f"invalid artifact name '{name}' (letters, digits, . _ -)")
+        size = len(text.encode("utf-8"))
+        if not text.strip():
+            raise EAOSError(ErrorCode.INVALID_INPUT, f"artifact '{name}' is empty")
+        if size > MAX_DATASET_BYTES:
+            raise EAOSError(ErrorCode.INVALID_INPUT, f"artifact '{name}' exceeds {MAX_DATASET_BYTES} bytes")
+        total += size
+    if total > MAX_ARTIFACTS_TOTAL_BYTES:
+        raise EAOSError(ErrorCode.INVALID_INPUT, f"artifacts exceed {MAX_ARTIFACTS_TOTAL_BYTES} bytes in total")
+    return artifacts
 
 
 def _err(code: ErrorCode, message: str, retryable: bool | None = None, **extra: Any) -> dict[str, Any]:
@@ -138,15 +171,24 @@ class RunManager:
 
     # ================================================================ public
     async def submit(self, plan: PlanSpec, *, dataset_csv: str | None = None,
+                     artifacts: dict[str, str] | None = None,
                      max_parallel: int | None = None, weights: SelectionWeights | None = None,
                      planning: dict[str, Any] | None = None) -> RunRow:
-        """Validate, persist and start a run. Returns the PENDING run row; execution continues in background."""
+        """Validate, persist and start a run. Returns the PENDING run row; execution continues in background.
+
+        ``dataset_csv`` is the run's primary dataset; ``artifacts`` are further named text inputs
+        (logs, specs, reports, code, ...) that agents read with ``ctx.artifact(name)``.
+        """
         compiled = compile_plan(plan)
         max_parallel = max_parallel or self.default_max_parallel
+        artifacts = validate_artifacts(artifacts or {})
         async with self._session() as s:
             repo = RunRepository(s)
             dataset_id = await self._store_dataset(s, dataset_csv) if dataset_csv is not None else None
             options: dict[str, Any] = {"max_parallel": max_parallel}
+            if artifacts:
+                options["artifacts"] = {name: str(await self._store_artifact(s, name, text))
+                                        for name, text in artifacts.items()}
             if weights is not None:
                 options["weights"] = weights.model_dump()
             if planning is not None:
@@ -383,6 +425,7 @@ class RunManager:
                                              "eligible": [c["agent_key"] for c in sel.ranked],
                                              "rejected": sel.rejected})
             dataset_csv = await self._load_dataset(s, run.dataset_id)
+            run_artifacts = await self._load_artifacts(s, run.options.get("artifacts") or {})
             title, description, task_id, objective = task.title, task.description, task.id, run.objective
             retry_policy, task_timeout = task.retry_policy, task.timeout_s
 
@@ -414,7 +457,7 @@ class RunManager:
                 attempt_id = attempt.id
 
             ctx = TaskContext(run_id=run_id, task_key=key, title=title, description=description,
-                              attempt_no=attempt_no, inputs=inputs, dataset_csv=dataset_csv,
+                              attempt_no=attempt_no, inputs=inputs, dataset_csv=dataset_csv, artifacts=run_artifacts,
                               tools=ScopedTools(self._tools, contract.permitted_tools),
                               task_id=task_id, objective=objective, unavailable_inputs=unavailable,
                               llm=self._gateway())
@@ -631,6 +674,24 @@ class RunManager:
         s.add(row)
         await s.flush()
         return row.id
+
+    @staticmethod
+    async def _store_artifact(s: AsyncSession, name: str, text: str) -> uuid.UUID:
+        data = text.encode("utf-8")
+        row = DatasetRow(filename=name, content_type=_content_type(name), sha256=hashlib.sha256(data).hexdigest(),
+                         size_bytes=len(data), row_count=None, columns=None, content=data)
+        s.add(row)
+        await s.flush()
+        return row.id
+
+    @staticmethod
+    async def _load_artifacts(s: AsyncSession, ids: dict[str, str]) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for name, raw_id in ids.items():
+            row = await s.get(DatasetRow, uuid.UUID(raw_id))
+            if row is not None:
+                out[name] = row.content.decode("utf-8")
+        return out
 
     @staticmethod
     async def _load_dataset(s: AsyncSession, dataset_id: uuid.UUID | None) -> str | None:

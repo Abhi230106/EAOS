@@ -2,7 +2,6 @@ import io
 import csv
 from typing import List, Optional, Dict, Any
 from app.contracts.plan import PlanSpec, TaskSpec
-from app.contracts.workflow import Task
 
 _KEY_BY_CAPABILITY = {
     "dataset_analysis": "ingest_profile", "data_validation": "data_quality", "anomaly_detection": "anomaly_detection",
@@ -24,17 +23,6 @@ class RulePlanner:
     CSV header (numeric vs. categorical columns). No LLM is involved. It is kept
     as the offline / fallback planner per decision D-07 (see ``llm_planner.py``).
     """
-
-    def plan(self, user_task: str, dataset_csv: Optional[str] = None) -> List[Task]:
-        """Legacy output (``Task`` with T1..Tn ids) used by ``/orchestrate``."""
-        task_nodes = self._build_nodes(user_task, dataset_csv)
-        tasks: List[Task] = []
-        id_map: Dict[int, str] = {idx: f"T{idx + 1}" for idx in range(len(task_nodes))}
-        for idx, node in enumerate(task_nodes):
-            deps = [id_map[p_idx] for p_idx in node["parent_ids"] if p_idx in id_map]
-            tasks.append(Task(id=id_map[idx], name=node["name"], description=node["description"],
-                              required_capabilities=node["capabilities"], dependencies=deps))
-        return tasks
 
     def plan_spec(self, objective: str, dataset_csv: Optional[str] = None) -> PlanSpec:
         """v1 output: a ``PlanSpec`` with the incident data flow wired through declared inputs.

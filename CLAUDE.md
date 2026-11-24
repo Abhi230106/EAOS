@@ -43,14 +43,8 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Don't delete existing features without the owner's approval; record removals in `docs/decisions.md`.
 - Keep `docs/implementation-status.md` current when a module's status changes.
 
-## Known traps in the current code (until fixed)
-- Legacy `SharedContext` maps bare task IDs ("T1") globally → concurrent `/orchestrate` runs corrupt each other. The v1 runtime (`/api/v1/runs`, `runtime/run_manager.py`) does not use it.
-- Legacy `selection/discovery.py` (used by `/orchestrate`) has no eligibility filter; an unrelated agent is chosen when nothing matches. v1 uses `selection/selector.py` (eligibility filter + weighted ranking over history-derived metrics from `selection/metrics.py`). The legacy agents' seeded `reliability`/`performance` floats are not used by v1.
-- Two registries coexist until Stage 10: legacy in-memory `agent_registry` (legacy routes/engine) and DB-backed `/api/v1` via `agent_catalog`. Built-ins come from `app/agents/builtin.py` for both.
-- `FileTool.load_csv_data` silently substitutes a sample dataset for empty input.
-- Legacy `runtime/engine.py` has an artificial `asyncio.sleep(0.4)` per task.
-- v1 agents: Data Analyst (`initial_agents.py`) and the incident agents in `agents/incident.py` (subclasses of the legacy classes; same ids). Visualization, Coordinator and Text Summarizer are legacy-only. A v1 agent implements `run(ctx) -> AgentResult`, reads inputs only from `ctx.inputs`/`ctx.dataset_csv`, uses tools only via `ctx.tools.call`, calls models only via `ctx.generate(...)`, returns `summary` + `findings`, and sets `findings_kind` truthfully.
+## Conventions and known gaps
+- Agents live in `app/agents/` (one module per domain) and are listed in `agents/builtin.py`. An agent implements `run(ctx) -> AgentResult`, reads inputs only from `ctx.inputs` and run artifacts (`ctx.artifact(name)` / `ctx.source(default)`), uses tools only via `ctx.tools.call`, calls models only via `ctx.generate(...)`, returns `summary` + `findings`, sets `findings_kind` truthfully, and declares real `input_schema`/`output_schema` properties.
 - `samples/` holds synthetic datasets with injected ground truth (`samples/generate.py`); end-to-end tests assert against it.
-- Legacy unversioned routes (`/agents`, `/orchestrate`, …) still exist, marked `Deprecation: true`; no UI uses them. Removal awaits owner approval.
 - `README.md` still describes the original Antigravity build; it is rewritten with the Stage 11 Docker instructions.
 - Frontend UI conventions: show provenance with `KindBadge`; computed = accent colour, model-generated = `text-model`; never display a number the API did not return. Use theme tokens only (`bg-surface`, `text-fg-2`, …), never hex values: they are defined in `src/index.css` for Sand (default) and Charcoal (`data-theme="charcoal"`), and any new text colour must stay ≥ 4.5:1 in both (D-23).

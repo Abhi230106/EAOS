@@ -1,8 +1,8 @@
 """Two-stage agent selection (architecture §3).
 
 Stage 1 — eligibility (hard filter). An agent is eligible only if it declares
-*every* required capability, is enabled, is not OFFLINE, has an implementation
-loaded in this process, and implements the v1 ``run`` interface. Every agent
+*every* required capability, is enabled, is not OFFLINE, and has an implementation
+loaded in this process. Every agent
 that declares the capabilities but fails a rule is listed in ``rejected`` with
 the reason. No eligible agent -> the task fails with NO_ELIGIBLE_AGENT; it is
 never routed to an unrelated agent.
@@ -62,11 +62,8 @@ def _rejection(row: AgentRow, catalog: AgentCatalog) -> str | None:
         return "disabled"
     if row.status == AgentStatus.OFFLINE:
         return "offline"
-    impl = catalog.get(row.agent_key)
-    if impl is None:
+    if catalog.get(row.agent_key) is None:
         return "no implementation loaded in this process"
-    if not impl.supports_task_context:
-        return "not ported to the v1 task-context interface"
     return None
 
 

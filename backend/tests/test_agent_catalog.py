@@ -3,6 +3,7 @@ import pytest
 
 from app.agents.base import BaseAgent
 from app.agents.builtin import builtin_agents
+from app.contracts.agent import AgentResult
 from app.contracts.enums import AgentStatus
 from app.core.errors import EAOSError, ErrorCode
 from app.registry.catalog import AgentCatalog
@@ -10,14 +11,14 @@ from app.tools.fabric import ToolFabric
 
 
 class _Agent(BaseAgent):
-    async def execute(self, *args):
-        return {}
+    async def run(self, ctx):
+        return AgentResult.ok({})
 
 
 def test_every_builtin_declares_a_valid_contract():
     agents = builtin_agents()
     keys = [a.contract.agent_id for a in agents]
-    assert len(keys) == len(set(keys)) == 11
+    assert len(keys) == len(set(keys)) == len(agents)
     for agent in agents:
         c = agent.contract
         assert c.capabilities and c.version == "1.0.0"

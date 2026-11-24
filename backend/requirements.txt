@@ -2,6 +2,7 @@
 fastapi==0.139.2
 starlette==1.3.1
 uvicorn==0.42.0
+websockets==16.0  # WebSocket support in uvicorn (/stream endpoints, D-21)
 pydantic==2.11.10
 pydantic-settings==2.14.2  # typed settings from env / .env
 python-dotenv==1.1.1  # .env loading for pydantic-settings
@@ -10,10 +11,10 @@ asyncpg==0.32.0  # PostgreSQL async driver (D-03)
 greenlet==3.3.2  # required by SQLAlchemy asyncio
 alembic==1.20.1  # schema migrations (D-03)
 httpx==0.28.1  # model gateway HTTP client (D-08)
-jsonschema==4.26.0
+jsonschema==4.26.0  # agent input/output contract validation (D-16)
 opentelemetry-api==1.34.1  # tracing (D-21)
 opentelemetry-sdk==1.34.1
-opentelemetry-exporter-otlp-proto-http==1.34.1  # agent input/output contract validation (D-16)
+opentelemetry-exporter-otlp-proto-http==1.34.1
 pandas==2.3.3
 numpy==2.2.6
 python-multipart==0.0.22
