@@ -93,7 +93,8 @@ def test_plan_metrics_exact_duplicates_and_transitive_aggregator_wiring():
     m = plan_metrics(plan, caps)
     assert m["exact"] and m["aggregator_wired"] is True  # logs and slo reach pm through cc
     plan["tasks"][3]["depends_on"] = []
-    assert plan_metrics(plan, caps)["aggregator_wired"] is False
+    m = plan_metrics(plan, caps)
+    assert m["aggregator_wired"] is False and m["exact"] is False  # right agents, wrong wiring: not exact
     dup = {"tasks": plan["tasks"] + [task("slo_compliance", key="slo2")]}
     m = plan_metrics(dup, caps)
     assert not m["exact"] and m["duplicates"] == 1 and m["recall"] == 1.0

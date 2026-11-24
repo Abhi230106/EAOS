@@ -51,45 +51,69 @@ The API key is read like the smoke test does (`--api-key`, `$EAOS_API_KEY`, or t
 
 ## Results
 
-Three full runs are committed under `evaluation/results/`: the baseline, an intermediate run after the first planner fixes (D-30), and the final run on the committed code after one more fix.
+Five full runs are committed under `evaluation/results/`, each against the API image built from the code named. Each
+run: 5 noise seeds, 2 LLM samples per objective, local `qwen2.5:7b`, about 10 minutes on the development laptop. The
+table is produced by a script from the committed `results.json` files; each run's `report.md` has the detail.
 
-| Run | Detection checks | Entity precision / recall | Rule planner exact | LLM plans produced | LLM exact | LLM aggregator wired | LLM end to end | Fault cases |
-|---|---|---|---|---|---|---|---|---|
-| Baseline (`20261124T203904Z`, 516df08 (before D-30)) | 98% (167/170) | 1.00 / 1.00 | 96% (23/24) | 79% (38/48) | 52% (25/48) | 56% (5/9) | 2/6 runs; 7/28 checks | 100% (5/5) |
-| Intermediate (`20261124T205300Z`, D-30 first version, uncommitted) | 98% (167/170) | 1.00 / 1.00 | 96% (23/24) | 92% (44/48) | 65% (31/48) | 80% (12/15) | 4/6 runs; 19/21 checks | 100% (5/5) |
-| Final (`20261124T210608Z`, e8a39ee) | 98% (167/170) | 1.00 / 1.00 | 96% (23/24) | 85% (41/48) | 58% (28/48) | 67% (10/15) | 5/6 runs; 27/34 checks | 100% (5/5) |
+| Run | Results | Code | Detection checks | Rule planner exact | LLM plans produced | LLM exact | LLM aggregator wired | LLM end to end succeeded | Fault cases |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 Baseline | `20261124T203904Z` | `516df08`, before D-30 | 98% (167/170) | 96% (23/24) | 79% (38/48) | 52% (25/48) | 56% (5/9) | 2/6 runs, 7/28 checks | 100% (5/5) |
+| 2 D-30 draft | `20261124T205300Z` | D-30 first version (uncommitted) | 98% (167/170) | 96% (23/24) | 92% (44/48) | 65% (31/48) | 80% (12/15) | 4/6 runs, 19/21 checks | 100% (5/5) |
+| 3 D-30 | `20261124T210608Z` | `e8a39ee` | 98% (167/170) | 96% (23/24) | 85% (41/48) | 56% (27/48) | 67% (10/15) | 5/6 runs, 27/34 checks | 100% (5/5) |
+| 4 D-31 draft | `20261124T213114Z` | `f43f797`: file-name inputs, listed per agent in the prompt | 98% (167/170) | 96% (23/24) | 81% (39/48) | 44% (21/48) | 83% (10/12) | 5/6 runs, 21/21 checks | 100% (5/5) |
+| 5 D-31 | `20261124T215606Z` | `dca789e`: file-name inputs, listed once | 98% (167/170) | 96% (23/24) | 90% (43/48) | 56% (27/48) | 46% (6/13) | 5/6 runs, 30/34 checks | 100% (5/5) |
 
-All figures are copied by a script from the three `results.json` files; the generated `report.md` next to each has the
-detail. Each run: 5 noise seeds, 2 LLM samples per objective, local `qwen2.5:7b`, about 10 minutes on the development
-laptop.
+A plan counts as exact only if the aggregating task (release gate, postmortem) depends on every other task. The
+harness first omitted that rule from the exact-match count; all five reports were re-rendered from their stored
+results after the fix, so every row uses the same definition. "End to end succeeded" counts runs that finished
+successfully, whether or not the plan was exact; the checks column shows how much of the planted truth they found.
 
 ### What the numbers say
 
-* **Computed agents.** Every item that should be flagged was, and nothing else was (in each run all 140 expected items were
-  found and no extra item was flagged). Three checks fail in every run, all on the delivery bundle: on seeds 1 and 3 the
-  randomly generated deployments express the planted effect more weakly or strongly than the check's tolerance (e.g.
-  checkout-web failed 2 of only 11 deployments on seed 1). The independent recomputation (`dora.reference`) passes on
-  every seed, so the agent's arithmetic is right; these failures are left in as found rather than widening the bands.
+* **Computed agents (all runs).** Every item that should be flagged was, and nothing else was: in each run all 140
+  expected items were found and no extra item was flagged. Three checks fail in every run, all on the delivery bundle:
+  on seeds 1 and 3 the randomly generated deployments show the planted effect more weakly or strongly than the check's
+  tolerance (e.g. checkout-web failed 2 of only 11 deployments on seed 1). The independent recomputation
+  (`dora.reference`) passes on every seed, so the agent's arithmetic is right. These failures are left as found rather
+  than widening the bands.
 * **Rule planner.** 23 of 24 objectives produce the expected plan. The miss: a vague request with only a Markdown
   document is not recognised as a summary request and falls back to the generic analysis template.
-* **LLM planner.** The baseline run exposed forgotten dependencies, invented settings (one would have silently narrowed
-  an access review) and type slips; D-30 corrects or catches them. LLM-planned runs that succeed end to end went from
-  2 of 6 to 5 of 6. Plan-level numbers moved less clearly: the intermediate and final runs differ by several points with
-  the same planner code, so differences of that size are within the model's run-to-run variation at this sample size.
-  It stays well behind the rule planner on every measure and is weakest on vague requests. This supports keeping
-  `auto` mode's fallback to the rule planner (D-07).
-* **Remaining LLM failure mode.** In the final run the model wired the cost task's text summary into the capacity task's
-  `source` input. The types match (both strings) but `source` must be a file name, so the run failed visibly at
-  execution. Fix: let agents mark artifact-name inputs in their schemas so the compiler can reject such wiring.
-* **Model-written text** (final run): the design-doc summary states 1 to 6 of 7 key facts
-  (mean 0.43), and never states a number absent from the document; every quote checked was verbatim.
-  Postmortem narratives contained 1 number(s) not found in the computed evidence across 5
-  narratives; that check is what flags them in the dashboard.
-* **Faults.** All 5 injected faults surface as failures or as gaps the aggregator reports; none produced a fabricated
-  result.
-* **Timings.** Computed workflows finish in well under a second of run time (release readiness: 7 tasks, median
-  0.17 s); workflows with
-  a model call are dominated by it (incident: median 3.8 s). LLM planning takes a median of
-  5.8 s against
-  25 ms for the rule planner.
+* **LLM planner: what the evaluation found and what changed.**
+  * Run 1 exposed forgotten dependencies, invented settings (one would have silently narrowed an access review), type
+    slips and whole-task references. D-30 corrects or catches them.
+  * Run 3 exposed text wired into a file-name input. D-31 (run 4) makes the compiler reject it, but run 4 showed
+    that marking file-name inputs per agent in the prompt made the model add "load the file" tasks (all 6 non-vague
+    delivery plans), so exact match fell to 44%. Run 5 lists them once in the rules instead: exact match recovered
+    and invalid plans are now refused at planning time with a reason.
+  * LLM-planned runs that finish successfully went from 2 of 6 (run 1) to 4-5 of 6 (runs 2-5), and the share of
+    planted facts they find from 7/28 to 30/34 (run 5).
+  * Aggregator wiring is the one measure that is worst in run 5 (6 of 13 plans with an aggregator). The failure list
+    shows the model leaving the postmortem or gate without some of its inputs; no planner change targeted this, and
+    the corrections only add dependencies the model's own references imply.
+* **Run-to-run variation is large.** Runs 2 and 3 used almost the same planner code yet differ by 9 points in exact
+  match. Differences of that size between runs are not evidence on their own; the effects claimed above are the ones
+  that show up as a consistent pattern in the failure lists (e.g. 6 of 6 plans with the same extra task).
+* **The LLM planner remains behind the rule planner** on every measure and is weakest on vague requests (2 of 12 exact
+  in run 5). Its remaining failures are mostly *valid but wrong* plans the checks cannot reject: in run 5 the model gave
+  the change correlator no inputs (the task failed visibly) and fed code-quality findings into the release gate's
+  `tests` input (same type; the gate then reported test checks as passing on the wrong evidence, caught by the
+  `gate.blockers` check). This supports keeping the rule planner as the fallback (D-07); for these templated
+  workflows the rule planner is the better choice.
+* **Model-written text** (run 5): the design-doc summary states 2 to 6 of 7 key facts
+  (mean 0.63), never states a number absent from the document, and every quote checked was verbatim.
+  Postmortem narratives contained 0 number(s) absent from the computed evidence across 5
+  narratives; that is the check that flags such numbers in the dashboard.
+* **Faults.** All 5 injected faults surface as failures or as gaps the aggregator reports, in every run; none produced
+  a fabricated result.
+* **Timings** (run 5). Computed workflows finish in well under a second (release readiness, 7 tasks: median
+  0.18 s). Workflows with a model call are dominated by it (incident: median
+  5.0 s). LLM planning takes a median of
+  6.7 s against
+  19 ms for the rule planner.
 
+### Caveat on the planner changes
+
+The D-30/D-31 changes were chosen by looking at failures on these same 24 objectives; there is no held-out set of
+objectives. The deterministic corrections are general (they apply to any plan), but the one prompt change (run 4 to
+run 5) was selected on this data and may not transfer. A held-out set of objectives is the next step for the planner
+evaluation.

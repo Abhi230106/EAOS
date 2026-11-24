@@ -19,6 +19,12 @@ def _table(head: list[str], rows: list[list]) -> list[str]:
     return out + [""]
 
 
+def exact(m: dict) -> bool:
+    """Exact plan: right agents, none twice, all routable, and the aggregator (if any) after every other task.
+    Recomputed here so results.json files written before the wiring rule was enforced render consistently."""
+    return bool(m["exact"]) and m.get("aggregator_wired") is not False
+
+
 def _prf(checks: list[dict]) -> tuple[int, int, int]:
     tp = sum(c["tp"] or 0 for c in checks if c.get("tp") is not None)
     fp = sum(c["fp"] or 0 for c in checks if c.get("fp") is not None)
@@ -113,7 +119,7 @@ def planning_section(rows: list[dict]) -> list[str]:
         ok = [r for r in rs if r["ok"]]
         wired = [r["metrics"]["aggregator_wired"] for r in ok if r["metrics"]["aggregator_wired"] is not None]
         tbl.append([planner, len(rs), _pct(len(ok), len(rs)),
-                    _pct(sum(1 for r in ok if r["metrics"]["exact"]), len(rs)),
+                    _pct(sum(1 for r in ok if exact(r["metrics"])), len(rs)),
                     _f(mean(r["metrics"]["recall"] for r in ok)) if ok else "n/a",
                     _f(mean(r["metrics"]["precision"] for r in ok)) if ok else "n/a",
                     _pct(sum(wired), len(wired)) if wired else "n/a",
@@ -127,10 +133,10 @@ def planning_section(rows: list[dict]) -> list[str]:
         line = [planner]
         for v in variants:
             rs = [r for r in rows if r["planner"] == planner and r["variant"] == v]
-            line.append(_pct(sum(1 for r in rs if r["ok"] and r["metrics"]["exact"]), len(rs)))
+            line.append(_pct(sum(1 for r in rs if r["ok"] and exact(r["metrics"])), len(rs)))
         tbl.append(line)
     out += ["Exact match by objective wording:", ""] + _table(["planner"] + variants, tbl)
-    misses = [r for r in rows if not r["ok"] or not r["metrics"]["exact"]]
+    misses = [r for r in rows if not r["ok"] or not exact(r["metrics"])]
     if misses:
         out += ["<details><summary>Plans that were not an exact match</summary>", ""]
         out += _table(["planner", "bundle", "wording", "result"],
@@ -155,7 +161,7 @@ def e2e_section(rows: list[dict]) -> list[str]:
             tbl.append([r["bundle"], "planning failed", "-", "-", "-"])
             continue
         cs = [c for c in r["checks"] if c["kind"] == "computed"]
-        tbl.append([r["bundle"], r["state"], r["plan"]["exact"],
+        tbl.append([r["bundle"], r["state"], exact(r["plan"]),
                     f"{sum(1 for c in cs if c['passed'])}/{len(cs)}" if cs else "model only",
                     _f(r["timing"].get("wall_s"))])
     return out + _table(["bundle", "run", "plan exact", "checks passed", "run wall time (s)"], tbl)

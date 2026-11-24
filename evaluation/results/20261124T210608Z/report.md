@@ -88,14 +88,14 @@ Each bundle's objective plus three hand-written rewordings (`evaluation/cases.py
 
 | planner | plans | produced | exact match | mean recall | mean precision | aggregator wired | needed repair | median latency (s) |
 |---|---|---|---|---|---|---|---|---|
-| llm | 48 | 85% (41/48) | 58% (28/48) | 0.89 | 0.93 | 67% (10/15) | 17% (7/41) | 5.79 |
+| llm | 48 | 85% (41/48) | 56% (27/48) | 0.89 | 0.93 | 67% (10/15) | 17% (7/41) | 5.79 |
 | rule | 24 | 100% (24/24) | 96% (23/24) | 0.96 | 0.96 | 100% (8/8) | - | 0.03 |
 
 Exact match by objective wording:
 
 | planner | original | rephrased | terse | vague |
 |---|---|---|---|---|
-| llm | 67% (8/12) | 92% (11/12) | 58% (7/12) | 17% (2/12) |
+| llm | 67% (8/12) | 83% (10/12) | 58% (7/12) | 17% (2/12) |
 | rule | 100% (6/6) | 100% (6/6) | 100% (6/6) | 83% (5/6) |
 
 <details><summary>Plans that were not an exact match</summary>
@@ -113,6 +113,7 @@ Exact match by objective wording:
 | llm | delivery_performance | vague | failed: INVALID_PLAN: LLM plan still invalid after repair: task 'data_analyst_incidents' repeats task 'data_analyst_deployments': same agent(s) ['agent-data-analyst'] and same inputs, so it would produce the same output; merge them; task 'change_correlator': input 'incidents' expects ['array'] but 'data_analyst_incidents |
 | rule | design_doc_summary | vague | agents ['agent-anomaly-detector', 'agent-data-analyst', 'agent-reporter']; unroutable 0; agent used twice 0; recall 0.0, precision 0.0, aggregator wired None |
 | llm | production_incident | rephrased | agents ['agent-anomaly-detector', 'agent-change-correlator', 'agent-log-intelligence', 'agent-postmortem-writer', 'agent-slo-analyst']; unroutable 0; agent used twice 1; recall 1.0, precision 0.8, aggregator wired True |
+| llm | production_incident | rephrased | agents ['agent-change-correlator', 'agent-log-intelligence', 'agent-postmortem-writer', 'agent-slo-analyst']; unroutable 0; agent used twice 0; recall 1.0, precision 1.0, aggregator wired False |
 | llm | production_incident | terse | agents ['agent-change-correlator', 'agent-log-intelligence', 'agent-postmortem-writer']; unroutable 0; agent used twice 0; recall 0.75, precision 1.0, aggregator wired True |
 | llm | production_incident | terse | agents ['agent-anomaly-detector', 'agent-change-correlator', 'agent-log-intelligence', 'agent-postmortem-writer', 'agent-slo-analyst']; unroutable 0; agent used twice 0; recall 1.0, precision 0.8, aggregator wired False |
 | llm | production_incident | vague | agents ['agent-data-analyst', 'agent-log-intelligence']; unroutable 0; agent used twice 1; recall 0.25, precision 0.5, aggregator wired False |

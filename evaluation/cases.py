@@ -92,7 +92,8 @@ def plan_metrics(plan: dict, expected: set[str], cap_agents: CapAgents | None = 
         else:
             wiring = False
     return {"capabilities": sorted({c for t in plan["tasks"] for c in t["required_capabilities"]}),
-            "agents": sorted(got), "exact": got == want and len(got_list) == len(got) and not unroutable,
+            "agents": sorted(got),
+            "exact": got == want and len(got_list) == len(got) and not unroutable and wiring is not False,
             "precision": round(precision, 4), "recall": round(recall, 4),
             "jaccard": round(tp / (len(union) + unroutable), 4) if union or unroutable else 1.0,
             "duplicates": len(got_list) - len(got), "unroutable_tasks": unroutable,
