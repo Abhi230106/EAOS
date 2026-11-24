@@ -39,7 +39,19 @@ class TaskContext:
     inputs: dict[str, Any]
     tools: ScopedTools
     dataset_csv: str | None = None
+    task_id: uuid.UUID | None = None
+    objective: str = ""
+    # inputs whose (optional) upstream did not succeed: name -> reason. Agents must say what they lacked.
+    unavailable_inputs: dict[str, str] = field(default_factory=dict)
+    llm: Any = None  # model gateway (app.llm.gateway.LLMGateway); use ``generate``
     events: list[dict[str, Any]] = field(default_factory=list)
+
+    async def generate(self, messages: list[dict[str, str]], *, purpose: str, **kwargs: Any) -> Any:
+        """Call the model gateway with this run/task attached to the usage rows."""
+        if self.llm is None:
+            raise EAOSError(ErrorCode.PROVIDER_UNAVAILABLE, "no model gateway available", retryable=False)
+        return await self.llm.generate(messages, purpose=purpose, run_id=self.run_id, run_task_id=self.task_id,
+                                       **kwargs)
 
     def emit(self, message: str, **payload: Any) -> None:
         """Record a progress note; persisted as an AGENT_EVENT after the attempt finishes."""

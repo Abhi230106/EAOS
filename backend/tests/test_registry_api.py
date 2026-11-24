@@ -104,8 +104,11 @@ def test_discovery_requires_all_capabilities_and_respects_enabled(client):
     both = client.get(f"{V1}/discovery", params={"capabilities": "anomaly_detection,outlier_detection"}).json()
     assert [a["agent_key"] for a in both["candidates"]] == ["agent-anomaly-detector"]
 
+    # Stage 8: the anomaly detector no longer claims statistical_analysis (it never did that work)
+    stat = client.get(f"{V1}/discovery", params={"capabilities": "outlier_detection"}).json()
+    assert {a["agent_key"] for a in stat["candidates"]} == {"agent-anomaly-detector"}
     stat = client.get(f"{V1}/discovery", params={"capabilities": "statistical_analysis"}).json()
-    assert {a["agent_key"] for a in stat["candidates"]} == {"agent-anomaly-detector", "agent-statistical-analyst"}
+    assert {a["agent_key"] for a in stat["candidates"]} == {"agent-statistical-analyst"}
 
     # the audit's failure case: an unknown capability must match nobody
     none = client.get(f"{V1}/discovery", params={"capabilities": "quantum_teleportation"}).json()
@@ -113,7 +116,7 @@ def test_discovery_requires_all_capabilities_and_respects_enabled(client):
 
     assert client.patch(f"{V1}/agents/agent-statistical-analyst", json={"enabled": False}).json()["enabled"] is False
     stat = client.get(f"{V1}/discovery", params={"capabilities": "statistical_analysis"}).json()
-    assert [a["agent_key"] for a in stat["candidates"]] == ["agent-anomaly-detector"]
+    assert stat["candidates"] == []
 
     assert client.get(f"{V1}/discovery", params={"capabilities": " , "}).status_code == 422
 

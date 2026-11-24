@@ -10,6 +10,12 @@ _KEY_BY_CAPABILITY = {
     "visualization": "visualization", "verification": "verification", "risk_analysis": "risk",
     "report_generation": "report",
 }
+_OPTIONAL_CAPABILITIES = {"research", "visualization", "summarization"}
+_REPORT_ROLE = {
+    "dataset_analysis": "profile", "data_validation": "quality", "anomaly_detection": "anomalies",
+    "statistical_analysis": "statistics", "verification": "verification", "risk_analysis": "risk",
+    "research": "research",
+}
 
 class RulePlanner:
     """Deterministic, keyword-based planner (formerly ``CognitivePlanner``).
@@ -31,31 +37,70 @@ class RulePlanner:
         return tasks
 
     def plan_spec(self, objective: str, dataset_csv: Optional[str] = None) -> PlanSpec:
-        """v1 output: a ``PlanSpec`` for the run manager.
+        """v1 output: a ``PlanSpec`` with the incident data flow wired through declared inputs.
 
-        Same nodes as ``plan``, with readable keys. One deliberate difference:
-        the final report depends on *every* branch that nothing else consumes,
-        so no analysis branch is left dangling (the legacy plan made the report
-        wait for only the first branch when there was no verification step).
+        Same nodes as ``plan`` (readable keys), plus three deliberate differences:
+        * the report depends directly on every other task and receives each one's
+          ``findings`` (the legacy plan left parallel branches dangling);
+        * risk is only assessed on *verified* anomalies, so a verification task is
+          inserted when the rules asked for risk without one;
+        * research, visualization and summarization are optional: if they fail
+          (e.g. no model available), the report still runs and says what is missing.
         """
         nodes = self._build_nodes(objective, dataset_csv)
+        caps = [n["capabilities"][0] for n in nodes]
+        if "risk_analysis" in caps and "verification" not in caps and "anomaly_detection" in caps:
+            risk_i = caps.index("risk_analysis")
+            nodes.insert(risk_i, {"name": "Independent Anomaly Verification",
+                                  "description": "Re-check flagged outliers with a robust method before risk scoring.",
+                                  "capabilities": ["verification"], "parent_ids": []})
+            caps.insert(risk_i, "verification")
         keys: List[str] = []
-        for node in nodes:
-            base = _KEY_BY_CAPABILITY.get(node["capabilities"][0], node["capabilities"][0])
+        for cap in caps:
+            base = _KEY_BY_CAPABILITY.get(cap, cap)
             key, n = base, 2
             while key in keys:
                 key, n = f"{base}_{n}", n + 1
             keys.append(key)
-        report_idx = len(nodes) - 1
-        consumed = {p for node in nodes[:report_idx] for p in node["parent_ids"]}
-        sinks = [i for i in range(report_idx) if i not in consumed]
-        tasks = []
-        for idx, node in enumerate(nodes):
-            parents = sinks if idx == report_idx else node["parent_ids"]
-            tasks.append(TaskSpec(key=keys[idx], title=node["name"], description=node["description"],
-                                  required_capabilities=list(node["capabilities"]),
-                                  depends_on=[keys[p] for p in parents]))
-        return PlanSpec(objective=objective, tasks=tasks, planner="rule",
+        k = {cap: keys[i] for i, cap in reversed(list(enumerate(caps)))}  # first task per capability
+
+        specs: List[Dict[str, Any]] = []
+        for i, node in enumerate(nodes):
+            cap = caps[i]
+            spec: Dict[str, Any] = {"key": keys[i], "title": node["name"], "description": node["description"],
+                                    "required_capabilities": list(node["capabilities"]), "depends_on": [],
+                                    "inputs": {}, "optional": cap in _OPTIONAL_CAPABILITIES}
+            first = k.get("dataset_analysis")
+            if cap == "dataset_analysis":
+                pass
+            elif cap == "verification" and "anomaly_detection" in k:
+                spec["depends_on"] = [k["anomaly_detection"]]
+                spec["inputs"] = {"anomalies": {"ref": f"{k['anomaly_detection']}.anomalies"}}
+            elif cap == "risk_analysis" and "verification" in k:
+                spec["depends_on"] = [k["verification"]]
+                spec["inputs"] = {"confirmed": {"ref": f"{k['verification']}.confirmed"}}
+                if "statistical_analysis" in k:
+                    spec["depends_on"].append(k["statistical_analysis"])
+                    spec["inputs"]["group_by"] = {"ref": f"{k['statistical_analysis']}.group_by"}
+            elif cap == "research":
+                spec["depends_on"] = [first] if first else []
+                spec["inputs"] = {"profile_summary": {"ref": f"{first}.summary"}} if first else {}
+                if "anomaly_detection" in k:
+                    spec["depends_on"].append(k["anomaly_detection"])
+                    spec["inputs"]["anomaly_summary"] = {"ref": f"{k['anomaly_detection']}.summary"}
+            elif cap == "report_generation":
+                others = [x for x in specs]
+                spec["depends_on"] = [x["key"] for x in others]
+                for x in others:
+                    role = _REPORT_ROLE.get(x["required_capabilities"][0])
+                    if role and role not in spec["inputs"]:
+                        spec["inputs"][role] = {"ref": f"{x['key']}.findings"}
+            else:
+                spec["depends_on"] = [keys[p] for p in node["parent_ids"]] or ([first] if first else [])
+            if not spec["depends_on"] and cap not in ("dataset_analysis",) and first and first != keys[i]:
+                spec["depends_on"] = [first]
+            specs.append(spec)
+        return PlanSpec(objective=objective, tasks=[TaskSpec(**x) for x in specs], planner="rule",
                         rationale="keyword rules over the objective and the dataset header (deterministic)")
 
     def _build_nodes(self, user_task: str, dataset_csv: Optional[str] = None) -> List[Dict[str, Any]]:

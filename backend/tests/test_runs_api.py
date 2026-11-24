@@ -77,7 +77,7 @@ def test_no_dataset_fails_honestly_instead_of_using_sample_data(client):
 
 def test_unported_legacy_capability_is_rejected_with_reason(client):
     run_id = client.post(f"{V1}/runs", json={"plan": _plan(
-        {"key": "anomalies", "title": "Find anomalies", "required_capabilities": ["anomaly_detection"]})}).json()["id"]
+        {"key": "chart", "title": "Chart it", "required_capabilities": ["visualization"]})}).json()["id"]
     task = _wait(client, run_id)["tasks"][0]
     assert task["error"]["code"] == "NO_ELIGIBLE_AGENT"
     assert {r["reason"] for r in task["error"]["rejected"]} == {"not ported to the v1 task-context interface"}

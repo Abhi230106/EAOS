@@ -97,6 +97,7 @@ DATA_PROFILE_SCHEMA = {
         "missing_values": {"type": "object", "additionalProperties": {"type": "integer"}},
         "statistics": {"type": "object"},
         "head": {"type": "array"},
+        "findings": {"type": "object"},
         "summary": {"type": "string"},
     },
 }
@@ -181,6 +182,9 @@ class DataAnalystAgent(BaseAgent):
             "missing_values": missing,
             "statistics": stats,
             "head": head,
+            "findings": {"rows": dataset["total_rows"], "columns": len(dataset["columns"]),
+                         "numeric_columns": dataset["numeric_columns"], "missing_cells": total_missing,
+                         "missing_by_column": {k: v for k, v in missing.items() if v}},
             "summary": f"Profiled {dataset['total_rows']} rows x {len(dataset['columns'])} columns; "
                        f"{total_missing} missing value(s).",
         })

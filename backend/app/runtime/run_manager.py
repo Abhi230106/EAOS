@@ -106,8 +106,10 @@ class RunManager:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         rng: random.Random | None = None,
         default_max_parallel: int = 4,
+        llm: Callable[[], Any] | None = None,
     ):
         self._catalog = catalog
+        self._llm = llm  # returns the model gateway; None -> app.llm.gateway.get_llm_gateway
         self._sessionmaker = sessionmaker
         self._tools = tools
         self._sleep = sleep
@@ -122,6 +124,12 @@ class RunManager:
 
     def is_active(self, run_id: uuid.UUID) -> bool:
         return run_id in self._handles
+
+    def _gateway(self) -> Any:
+        if self._llm is not None:
+            return self._llm()
+        from app.llm.gateway import get_llm_gateway
+        return get_llm_gateway()
 
     def in_flight(self, agent_key: str) -> int:
         """Attempts this process is executing on ``agent_key`` right now (selection load feature)."""
@@ -218,7 +226,7 @@ class RunManager:
             launched = set(running.values())
             for key in compiled.order:
                 if (states[key] == TaskState.PENDING and key not in launched
-                        and all(states[d] == TaskState.SUCCEEDED for d in specs[key].depends_on)):
+                        and all(self._dependency_met(specs[d], states[d]) for d in specs[key].depends_on)):
                     t = asyncio.create_task(self._run_task(run_id, key, slots, handle.cancel), name=f"{run_id}:{key}")
                     running[t] = key
             if not running:
@@ -231,13 +239,13 @@ class RunManager:
                     continue
                 key = running.pop(t)
                 states[key] = t.result()
-                if states[key] != TaskState.SUCCEEDED:
+                if states[key] != TaskState.SUCCEEDED and not specs[key].optional:
                     await self._block_downstream(run_id, compiled, key, states)
 
         if running:  # cancelled: tasks observe the event and settle themselves
             for t, key in running.items():
                 states[key] = await t
-                if states[key] not in (TaskState.SUCCEEDED, TaskState.CANCELLED):
+                if states[key] not in (TaskState.SUCCEEDED, TaskState.CANCELLED) and not specs[key].optional:
                     await self._block_downstream(run_id, compiled, key, states)
 
         async with self._session() as s:
@@ -260,6 +268,12 @@ class RunManager:
                                     payload={"state": final.value, "task_states": counts})
             await s.commit()
         logger.info("run finished", extra={"run_id": str(run_id), "state": final.value})
+
+    @staticmethod
+    def _dependency_met(spec: Any, state: TaskState) -> bool:
+        """A dependency is met when it succeeded, or when it is optional and finished any other way
+        (its dependents then run without its outputs; see ``unavailable_inputs``)."""
+        return state == TaskState.SUCCEEDED or (spec.optional and state.is_terminal)
 
     @staticmethod
     def _outcome(specs: dict, states: dict[str, TaskState]) -> tuple[RunState, dict | None]:
@@ -321,7 +335,7 @@ class RunManager:
             task = await repo.get_task(run_id, key)
             run = await repo.require_run(run_id)
             try:
-                inputs = await self._resolve_inputs(repo, run_id, task.inputs)
+                inputs, unavailable = await self._resolve_inputs(repo, run_id, task.inputs)
             except KeyError as missing:
                 return await self._fail_now(s, task, TaskState.FAILED, _err(
                     ErrorCode.INVALID_INPUT, f"upstream output has no field '{missing.args[0]}'", False))
@@ -347,7 +361,7 @@ class RunManager:
                                              "eligible": [c["agent_key"] for c in sel.ranked],
                                              "rejected": sel.rejected})
             dataset_csv = await self._load_dataset(s, run.dataset_id)
-            title, description, task_id = task.title, task.description, task.id
+            title, description, task_id, objective = task.title, task.description, task.id, run.objective
             retry_policy, task_timeout = task.retry_policy, task.timeout_s
 
             contract = agent.contract
@@ -379,7 +393,9 @@ class RunManager:
 
             ctx = TaskContext(run_id=run_id, task_key=key, title=title, description=description,
                               attempt_no=attempt_no, inputs=inputs, dataset_csv=dataset_csv,
-                              tools=ScopedTools(self._tools, contract.permitted_tools))
+                              tools=ScopedTools(self._tools, contract.permitted_tools),
+                              task_id=task_id, objective=objective, unavailable_inputs=unavailable,
+                              llm=self._gateway())
             out = await self._attempt(agent, ctx, timeout, cancel)
 
             if out.kind == "ok":
@@ -493,16 +509,22 @@ class RunManager:
 
     # ============================================================== helpers
     async def _resolve_inputs(self, repo: RunRepository, run_id: uuid.UUID,
-                              stored: dict[str, Any]) -> dict[str, Any]:
+                              stored: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+        """Resolve declared inputs. Refs to an (optional) upstream that did not succeed are left out
+        and reported in the second value as ``{input_name: "upstream 'k' ended STATE"}``."""
         resolved: dict[str, Any] = {}
+        unavailable: dict[str, str] = {}
         for name, spec in stored.items():
             if "ref" in spec:
                 upstream, path = spec["ref"].split(".", 1)
                 task = await repo.get_task(run_id, upstream)
+                if task.state != TaskState.SUCCEEDED:
+                    unavailable[name] = f"upstream '{upstream}' ended {task.state.value}"
+                    continue
                 resolved[name] = resolve_path(task.output, path)
             else:
                 resolved[name] = spec.get("value")
-        return resolved
+        return resolved, unavailable
 
     async def _fail_now(self, s: AsyncSession, task: Any, state: TaskState, error: dict) -> TaskState:
         repo = RunRepository(s)

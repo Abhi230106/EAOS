@@ -188,11 +188,11 @@ def api(db_engine):
 
 @pytest.mark.db
 def test_plan_endpoint_uses_live_registry(api):
-    real = draft({"key": "profile"}, {"key": "detect", "required_capabilities": ["anomaly_detection"],
+    real = draft({"key": "profile"}, {"key": "chart", "required_capabilities": ["visualization"],
                                       "depends_on": ["profile"]})
     with api(real, draft({"key": "profile"})) as c:
         body = c.post("/api/v1/plans", json={"objective": "profile and detect", "dataset_csv": CSV}).json()
-    # anomaly_detection exists in the registry but its agent isn't ported -> repaired to a runnable plan
+    # visualization exists in the registry but its agent isn't ported -> repaired to a runnable plan
     assert body["planner_used"] == "llm" and [t["key"] for t in body["plan"]["tasks"]] == ["profile"]
     assert "no runnable agent" in body["attempts"][0]["issues"][0]
 
@@ -220,5 +220,5 @@ def test_run_request_needs_exactly_one_of_plan_or_objective(api):
     with api() as c:
         assert c.post("/api/v1/runs", json={"objective": "x", "plan": plan}).status_code == 422
         assert c.post("/api/v1/runs", json={}).status_code == 422
-        rule = c.post("/api/v1/plans", json={"objective": "detect anomalies", "planner": "rule"}).json()
+        rule = c.post("/api/v1/plans", json={"objective": "detect anomalies and chart them", "planner": "rule"}).json()
     assert rule["planner_used"] == "rule" and rule["warnings"]

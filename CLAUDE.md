@@ -48,5 +48,6 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Two registries coexist until Stage 10: legacy in-memory `agent_registry` (legacy routes/engine) and DB-backed `/api/v1` via `agent_catalog`. Built-ins come from `app/agents/builtin.py` for both.
 - `FileTool.load_csv_data` silently substitutes a sample dataset for empty input.
 - Legacy `runtime/engine.py` has an artificial `asyncio.sleep(0.4)` per task.
-- Only `agent-data-analyst` implements the v1 `run(ctx)`; the other built-ins are rejected by v1 selection ("not ported") until Stage 8. Port an agent by implementing `run` returning `AgentResult`, reading inputs only from `ctx.inputs`/`ctx.dataset_csv` and tools only via `ctx.tools.call`.
+- v1 agents: Data Analyst (`initial_agents.py`) and the incident agents in `agents/incident.py` (subclasses of the legacy classes; same ids). Visualization, Coordinator and Text Summarizer are legacy-only. A v1 agent implements `run(ctx) -> AgentResult`, reads inputs only from `ctx.inputs`/`ctx.dataset_csv`, uses tools only via `ctx.tools.call`, calls models only via `ctx.generate(...)`, returns `summary` + `findings`, and sets `findings_kind` truthfully.
+- `samples/` holds synthetic datasets with injected ground truth (`samples/generate.py`); end-to-end tests assert against it.
 - `FinalResultView.jsx` reads outputs by fixed IDs T1–T6 and has hardcoded fallback text.

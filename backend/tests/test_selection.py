@@ -210,11 +210,10 @@ def test_preview_explains_without_persisting(client, test_db_url):
     assert set(top["features"]) == {"capability", "reliability", "availability", "performance"}
     assert top["evidence"]["samples"] == 0 and top["features"]["reliability"] == 0.5
 
-    legacy = client.post("/api/v1/selection/preview", json={"required_capabilities": ["statistical_analysis"]}).json()
+    legacy = client.post("/api/v1/selection/preview", json={"required_capabilities": ["visualization"]}).json()
     assert legacy["chosen"] is None and legacy["ranked"] == []
     assert legacy["rejected"] == [
-        {"agent_key": "agent-anomaly-detector", "reason": "not ported to the v1 task-context interface"},
-        {"agent_key": "agent-statistical-analyst", "reason": "not ported to the v1 task-context interface"}]
+        {"agent_key": "agent-visualization", "reason": "not ported to the v1 task-context interface"}]
 
     async def _decisions():
         engine = create_async_engine(test_db_url)
