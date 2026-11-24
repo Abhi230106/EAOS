@@ -1,6 +1,13 @@
-# Local development infrastructure. Credentials here are for local use only.
-# Start:  docker compose up -d postgres
-# The api/web services are added in Stage 11.
+# EAOS: full stack.  Credentials here are for local use only.
+#
+#   docker compose up -d --build      # postgres + api + web  ->  http://localhost:8080
+#   python scripts/smoke_test.py      # end-to-end check of the running stack
+#
+# Development (API and dashboard run on the host):  docker compose up -d postgres
+#
+# Language models: by default the API uses the Ollama running on the host
+# (http://host.docker.internal:11434). To run Ollama in Docker instead:
+#   docker compose --profile ollama up -d   and set OLLAMA_BASE_URL=http://ollama:11434
 name: eaos
 
 services:
@@ -24,5 +31,50 @@ services:
       retries: 20
     restart: unless-stopped
 
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: eaos-api:local
+    environment:
+      DATABASE_URL: postgresql+asyncpg://eaos:eaos_dev@postgres:5432/eaos
+      ENVIRONMENT: production
+      LOG_FORMAT: json
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+      LLM_CLOUD_API_KEY: ${LLM_CLOUD_API_KEY:-}
+      LLM_CLOUD_MODEL: ${LLM_CLOUD_MODEL:-}
+      OTEL_EXPORTER: ${OTEL_EXPORTER:-none}
+      CORS_ORIGINS: http://localhost:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach the host's Ollama on Linux too
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${API_HOST_PORT:-8001}:8000"   # 8001 so it can run beside a dev API on 8000
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: eaos-web:local
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_HOST_PORT:-8080}:80"
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.40.16
+    profiles: ["ollama"]
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "11434:11434"
+
 volumes:
   pgdata:
+  ollama:

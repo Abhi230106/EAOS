@@ -1,194 +1,99 @@
-# ENTERPRISE AGENT ORCHESTRATION SYSTEM (EAOS) - PHASE 1
+# EAOS — Enterprise Agent Orchestration System
 
-> **Note (2026-11-20):** this README describes the original Antigravity build. The backend package layout has since changed (see `CLAUDE.md`), and current status, architecture and plans live in `docs/`. Run tests with `python -m pytest backend -q`.
+EAOS is a control plane and runtime for multi-agent workflows. You describe an objective and attach your files (logs, metrics exports, test reports, API specs, dependency manifests, source code, billing or IAM exports). EAOS then:
 
-**Agentic AI Control Plane Core Orchestration Foundation**
+1. **Plans** the work as a task graph, either with a local LLM or with deterministic rules. Every plan is validated before it runs.
+2. **Routes** each task to the best eligible agent, explaining the choice with a weighted score built from the agents' real history.
+3. **Executes** the graph in parallel, with retries, timeouts, cancellation and failure propagation, and persists everything in PostgreSQL.
+4. **Streams** every event live to the dashboard, and traces each run with OpenTelemetry.
+5. **Reports** with provenance: computed facts and model-generated text are always labelled and kept apart.
 
-Phase 1 provides a clean, modular, transparent, and fully demonstrable multi-agent control plane.
+It runs fully **local-only** (PostgreSQL + Ollama). A cloud LLM is optional.
 
----
+## What it can do
 
-## 1. PROJECT STRUCTURE
+24 agents ([`docs/agents.md`](docs/agents.md)), composed into workflows:
 
-```text
-EAOS/
-│
-├── backend/
-│   ├── app/
-│   │   ├── __init__.py               # Backend app package marker
-│   │   ├── main.py                   # FastAPI application initialization & CORS config
-│   │   ├── config.py                 # System settings & selection weights
-│   │   │
-│   │   ├── models/
-│   │   │   ├── __init__.py           # Models package marker
-│   │   │   └── schemas.py            # Pydantic data schemas (Agent, Task, Workflow, Trace)
-│   │   │
-│   │   ├── api/
-│   │   │   ├── __init__.py           # API package marker
-│   │   │   └── routes.py             # FastAPI REST endpoints (/agents, /orchestrate, etc.)
-│   │   │
-│   │   ├── agents/
-│   │   │   ├── __init__.py           # Agents package marker
-│   │   │   ├── base.py               # BaseAgent abstract interface
-│   │   │   ├── registry.py           # In-memory AgentRegistry
-│   │   │   └── initial_agents.py     # DataAnalyst, Verifier, Researcher, Reporter implementations
-│   │   │
-│   │   ├── capabilities/
-│   │   │   ├── __init__.py           # Capabilities package marker
-│   │   │   └── discovery.py          # Dynamic capability discovery & weighted scoring
-│   │   │
-│   │   ├── planner/
-│   │   │   ├── __init__.py           # Planner package marker
-│   │   │   └── cognitive_planner.py  # Phase 1 deterministic Task DAG planner
-│   │   │
-│   │   ├── orchestration/
-│   │   │   ├── __init__.py           # Orchestration package marker
-│   │   │   ├── task_graph.py         # TaskGraph representation & Kahn's cycle detection
-│   │   │   └── engine.py             # Core Orchestration Engine with async parallel execution
-│   │   │
-│   │   ├── context/
-│   │   │   ├── __init__.py           # Context package marker
-│   │   │   └── shared_context.py     # In-memory Shared Execution Context
-│   │   │
-│   │   ├── tools/
-│   │   │   ├── __init__.py           # Tools package marker
-│   │   │   ├── fabric.py             # ToolFabric abstraction layer
-│   │   │   ├── python_calc.py        # Real statistical calculation & anomaly tool
-│   │   │   └── file_tool.py          # Real CSV dataset parser tool
-│   │   │
-│   │   └── observability/
-│   │       ├── __init__.py           # Observability package marker
-│   │       └── tracer.py             # ExecutionTracer for event timeline logging
-│   │
-│   └── requirements.txt              # Backend dependencies
-│
-├── frontend/
-│   ├── package.json                  # React + Vite dependencies
-│   ├── vite.config.js                # Vite server configuration
-│   ├── index.html                    # Single page HTML entry
-│   └── src/
-│       ├── main.jsx                  # React DOM rendering entry
-│       ├── App.jsx                   # Main control plane application dashboard
-│       ├── api.js                    # HTTP API client to backend
-│       ├── styles.css                # Dark mode futuristic UI styling
-│       │
-│       └── components/
-│           ├── Header.jsx            # Top system control bar
-│           ├── MetricsOverview.jsx   # Live system metrics cards
-│           ├── TaskSubmission.jsx    # Workflow objective trigger form
-│           ├── AgentRegistryView.jsx # Live agent fabric table & registration modal
-│           ├── WorkflowGraphView.jsx # Visual Task DAG with parallel execution node state
-│           ├── AgentSelectionView.jsx# Candidate agent selection policy score breakdown
-│           ├── ExecutionTraceView.jsx# Real-time event log timeline
-│           └── FinalResultView.jsx   # Tabbed view for Executive Report & anomaly findings
-│
-└── README.md                         # Complete project documentation
+| Workflow | Agents | Example outcome on the bundled samples |
+|---|---|---|
+| **Production incident investigation** | Log Intelligence · SLO & Error Budget · Change Correlation · Postmortem Writer | finds the payments error burst, the SLO breach and the deploy 2 min before onset; drafts a postmortem |
+| **Release readiness** | Change Risk · Test Reliability · Dependency & Vulnerability Auditor · Secret Scanner · Code Quality · API Contract Guardian → Release Gatekeeper | **NO-GO**: failing tests, critical/high vulnerabilities, leaked secrets, breaking API change with only a minor version bump |
+| **Delivery performance** | DORA Metrics | deployment frequency, lead time, change failure rate (per service), time to restore |
+| **Cost and capacity** | FinOps · Capacity Planner | spend anomaly, growth driver, idle untagged resource, days until the disk fills |
+| **Access review** | Access Reviewer | dormant accounts, admin without MFA, separation-of-duties conflicts, terminated-but-active |
+| **Data incident analysis** | Data Analyst · Anomaly Detection ‖ Statistics → Verification ‖ Research → Risk → Report | outliers confirmed by an independent method, ranked by severity, with a labelled narrative |
+| **Document summary** | Text Summarizer | summary and key points; quotes verified word-for-word against the document |
+
+Every number in a result is computed and states its method. Model output is labelled `model_generated`, and narrative numbers or quotes that can't be traced to the source are flagged.
+
+## Quick start (Docker)
+
+Requirements: Docker Desktop. Optional: [Ollama](https://ollama.com) running on the host with `qwen2.5:7b` (`ollama pull qwen2.5:7b`), for the LLM planner, research, postmortem narratives and summaries. Everything else works without it.
+
+```bash
+docker compose up -d --build
+python scripts/smoke_test.py      # end-to-end check of the running stack
 ```
 
----
+Open **http://localhost:8080**, go to *Workflow Builder*, pick a *Scenario*, then *Preview plan* → *Run this plan*.
 
-## 2. FILE RESPONSIBILITIES SUMMARY
-
-* **`backend/app/main.py`**: Initializes FastAPI, configures CORS, registers startup demonstration agents.
-* **`backend/app/config.py`**: Configures selection policy weights (`0.5 * capability + 0.3 * reliability + 0.2 * availability`).
-* **`backend/app/models/schemas.py`**: Defines strongly typed Pydantic models.
-* **`backend/app/api/routes.py`**: Exposes REST endpoints for agents, orchestration, traces, and health.
-* **`backend/app/agents/base.py`**: Base agent contract defining `execute(task, context, tracer, tools)`.
-* **`backend/app/agents/registry.py`**: Source of truth for agent lookup and dynamic registration.
-* **`backend/app/agents/initial_agents.py`**: Implements `DataAnalysisAgent`, `ResearchAgent`, `VerificationAgent`, `ReportAgent`, and `GenericCustomAgent`.
-* **`backend/app/capabilities/discovery.py`**: Dynamically inspects registry, calculates capability match percentage, and ranks candidates by weighted final score.
-* **`backend/app/planner/cognitive_planner.py`**: Phase 1 planner constructing the structured demonstration DAG (T1 → [T2 || T3] → T4 → T5).
-* **`backend/app/orchestration/task_graph.py`**: DAG model with Kahn's topological sort and cycle detection.
-* **`backend/app/orchestration/engine.py`**: Core engine executing ready tasks concurrently via `asyncio.gather`.
-* **`backend/app/context/shared_context.py`**: In-memory state store allowing downstream tasks to read upstream outputs.
-* **`backend/app/tools/fabric.py`**: Unifies tool dispatching via standard interface.
-* **`backend/app/tools/python_calc.py`**: Real statistical summary, z-score, and anomaly detection math.
-* **`backend/app/tools/file_tool.py`**: CSV parsing and sample dataset provider using Pandas.
-* **`backend/app/observability/tracer.py`**: Records timestamped execution traces (`WORKFLOW_STARTED`, `TASK_STARTED`, `TOOL_CALLED`, `TASK_COMPLETED`, etc.).
-* **`frontend/src/App.jsx`**: Main control plane UI managing workflow state and API synchronization.
-
----
-
-## 3. HOW TO START BACKEND
-
-1. Navigate to the backend directory (from `EAOS` folder):
-   ```bash
-   cd backend
-   ```
-2. Install Python dependencies (if not already installed):
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Launch FastAPI server:
-   ```bash
-   python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-   ```
-4. Confirm API Health at: `http://localhost:8000/health`
-
----
-
-## 4. HOW TO START FRONTEND
-
-1. Open a second terminal and navigate to the frontend directory (from `EAOS` folder):
-   ```bash
-   cd frontend
-   ```
-2. Install Node dependencies:
-   ```bash
-   npm install
-   ```
-3. Launch Vite development server:
-   ```bash
-   npm run dev
-   ```
-4. Open Dashboard in browser: `http://localhost:5173`
-
----
-
-## 5. API ENDPOINTS
-
-| Method | Endpoint | Description |
+| Service | URL | Notes |
 |---|---|---|
-| **GET** | `/health` | Backend status & active agent count |
-| **GET** | `/agents` | List all registered fabric agents |
-| **POST** | `/agents` | Register a new agent dynamically |
-| **DELETE** | `/agents/{agent_id}` | Remove an agent from registry |
-| **GET** | `/capabilities` | List all unique registered agent capabilities |
-| **POST** | `/orchestrate` | Execute workflow DAG for a given prompt |
-| **GET** | `/workflows/{workflow_id}` | Retrieve complete workflow state |
-| **GET** | `/workflows/{workflow_id}/trace` | Retrieve execution trace events |
-| **GET** | `/workflows/{workflow_id}/context` | Retrieve shared execution context state |
+| Dashboard (nginx) | http://localhost:8080 | proxies `/api` (REST + WebSocket) to the API |
+| API | http://localhost:8001/docs | OpenAPI docs; migrations run on start |
+| PostgreSQL | localhost:5433 | user `eaos`, databases `eaos` and `eaos_test` (local credentials only) |
 
----
+Configuration goes through environment variables (see [`backend/.env.example`](backend/.env.example)): for example `OLLAMA_MODEL`, an optional `LLM_CLOUD_API_KEY` / `LLM_CLOUD_MODEL` for any OpenAI-compatible provider, and `OTEL_EXPORTER=console|otlp`. To run Ollama in Docker instead of on the host: `docker compose --profile ollama up -d` with `OLLAMA_BASE_URL=http://ollama:11434`.
 
-## 6. DEMO WORKFLOW WALKTHROUGH
+## Development
 
-1. Open dashboard at `http://localhost:5173`.
-2. Inspect registered demonstration agents (`Data Analyst`, `Research Agent`, `Verification Agent`, `Report Agent`).
-3. (Optional) Click **"Register New Agent"** and register a custom agent to observe dynamic UI updates.
-4. Click **"Run Workflow"** on default prompt:
-   *"Analyze the provided dataset, identify anomalies, verify the findings and generate an executive report."*
-5. Observe:
-   * **Workflow Task DAG**: Displays T1 → (T2, T3) → T4 → T5 with live node state badges.
-   * **Agent Selection View**: Displays scored candidate tables for each task evaluated dynamically.
-   * **Concurrent Parallel Execution**: Trace timeline shows T2 (Anomaly Detection) and T3 (Independent Analysis) starting and completing concurrently.
-   * **Shared Execution Context**: T4 consumes T2 & T3 outputs, T5 consumes T4 to generate the final Executive Report.
+```bash
+docker compose up -d postgres                       # database only
+pip install -r backend/requirements-dev.txt
+cd backend && python -m alembic upgrade head
+python -m uvicorn app.main:app --reload --port 8000  # API
+cd frontend && npm install && npm run dev            # dashboard on http://127.0.0.1:5173
+```
 
----
+Tests:
 
-## 7. KNOWN LIMITATIONS (PHASE 1 SCOPE)
+```bash
+python -m pytest backend -q        # backend (database tests use eaos_test; skipped if Postgres is down)
+cd frontend && npm test            # dashboard (Vitest + Testing Library)
+cd frontend && npm run build       # strict type-check + production build
+```
 
-* **Planner:** Deterministic planning engine (structured DAG generator for Phase 1 demonstration).
-* **Memory:** In-memory execution context (resets on server restart).
-* **Execution:** Single-node async execution via Python `asyncio`.
-* **Security:** Open REST endpoints without OAuth2 / SSO authentication.
+## Architecture
 
----
+```
+React + TypeScript dashboard ── REST /api/v1 + WebSocket stream ──┐
+                                                                   ▼
+FastAPI ─ registry (contracts, health) ─ planner (LLM → validate → repair → rule fallback)
+        ─ selector (eligibility filter → weighted ranking on history-derived metrics)
+        ─ runtime (asyncio DAG execution: retries, timeouts, cancel, BLOCKED propagation)
+        ─ tools (statistics, logs/SLO, git/tests/DORA, security, FinOps) ─ model gateway (Ollama / cloud)
+        ─ telemetry (commit-driven event bus, OpenTelemetry spans)
+                                                                   ▼
+                     PostgreSQL: agents, runs, tasks, attempts, routing decisions, events, context, usage
+```
 
-## 8. PHASE-2 EXTENSION POINTS
+Details: [`docs/architecture.md`](docs/architecture.md). Design decisions with their reasons: [`docs/decisions.md`](docs/decisions.md). What is built and how it was verified: [`docs/implementation-status.md`](docs/implementation-status.md). Agent catalog: [`docs/agents.md`](docs/agents.md). Sample data and its planted ground truth: [`samples/README.md`](samples/README.md).
 
-1. **Autonomous Cognitive Planner (`planner/cognitive_planner.py`)**: Replace deterministic rule engine with Zero-Shot / Chain-of-Thought LLM task graph generation.
-2. **Reinforcement Learning Routing (`capabilities/discovery.py`)**: Replace static weighted scoring model with contextual bandit / Q-learning adaptive agent routing.
-3. **MCP & A2A Protocol (`agents/base.py`)**: Integrate Model Context Protocol and Agent-to-Agent communication protocols.
-4. **Persistent Vector Memory (`context/shared_context.py`)**: Replace in-memory store with PGVector / Qdrant for cross-workflow long-term memory.
-5. **Distributed Execution (`orchestration/engine.py`)**: Scale orchestrator to Celery / Ray / Kubernetes multi-node worker clusters.
+## Repository layout
+
+```
+backend/    FastAPI app (app/), Alembic migrations, tests, Dockerfile
+frontend/   React + Vite + TypeScript + Tailwind dashboard, nginx config, Dockerfile
+samples/    synthetic datasets and workflow bundles with planted ground truth (+ generators)
+scripts/    smoke_test.py (end-to-end check of a running stack)
+docs/       architecture, decisions (ADRs), implementation status, roadmap, agent catalog
+docker/     PostgreSQL init scripts
+```
+
+## Known limitations (Part I)
+
+* Runs execute in the API process. A run interrupted by a restart is marked FAILED and is not resumed; distributed workers are Part II.
+* Agents run in-process. Contracts registered through the API without code are stored but not executable (HTTP/MCP agents are Part II).
+* There is no authentication yet (planned as API keys); keep the stack on a trusted network.
+* Vulnerability matching uses an advisory file you supply; EAOS makes no network lookups.
+* Model-written text (narratives, summaries, research notes) can misstate facts. It is always labelled, and checked where possible, but never treated as computed truth.

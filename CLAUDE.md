@@ -10,12 +10,13 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
   - `telemetry/` `bus.py` (commit-driven event notifications), `otel.py` (`otel.tracer()`; spans per run/task/attempt/LLM), legacy `tracer.py`
   - `llm/` model gateway (`get_llm_gateway()`; Ollama + optional OpenAI-compatible cloud; every call recorded in `llm_usage`). LLM output is always labelled `model_generated`
   - `registry/`, `selection/`, `planning/` (RulePlanner), `compiler/` (TaskGraph), `runtime/` (engine), `context/`, `telemetry/` (tracer), `tools/`, `agents/`, `api/`
-- `docker-compose.yml` — Postgres (Stage 2); api/web services come in Stage 11.
+- `docker-compose.yml` — postgres, api (backend/Dockerfile), web (frontend/Dockerfile: Vite build served by nginx, proxies /api incl. WebSockets), optional `ollama` profile. `scripts/smoke_test.py` checks a running stack.
 - `frontend/` — React 18 + Vite + TypeScript (strict) + Tailwind v4. `src/lib/` (typed `api.ts`, `stream.ts` WebSocket hook, `types.ts`), `src/components/` (ui kit, `Dag` on React Flow, `EventLog`, `Layout`), `src/pages/` (9 screens). Talks only to `/api/v1` through the Vite proxy.
 - `docs/` — `architecture.md` (target), `implementation-status.md` (audit), `decisions.md` (ADRs), `roadmap.md`.
 - `scratch/` — ad-hoc scripts, not tests.
 
 ## Commands
+- Full stack: `docker compose up -d --build` (postgres + api on :8001 + web on :8080), then `python scripts/smoke_test.py`
 - Database: `docker compose up -d postgres` (repo root; Postgres 17 on host port 5433, dbs `eaos` + `eaos_test`), then `cd backend && python -m alembic upgrade head`
 - New migration: `cd backend && python -m alembic revision --autogenerate -m "..."`, review it, then `python -m alembic check` must report no drift
 - Install backend deps: `pip install -r backend/requirements-dev.txt` (runtime pins in `requirements.txt`)
@@ -48,5 +49,4 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 ## Conventions and known gaps
 - Agents live in `app/agents/` (one module per domain) and are listed in `agents/builtin.py`. An agent implements `run(ctx) -> AgentResult`, reads inputs only from `ctx.inputs` and run artifacts (`ctx.artifact(name)` / `ctx.source(default)`), uses tools only via `ctx.tools.call`, calls models only via `ctx.generate(...)`, returns `summary` + `findings`, sets `findings_kind` truthfully, and declares real `input_schema`/`output_schema` properties.
 - `samples/` holds synthetic datasets with injected ground truth (`samples/generate.py`); end-to-end tests assert against it.
-- `README.md` still describes the original Antigravity build; it is rewritten with the Stage 11 Docker instructions.
 - Frontend UI conventions: show provenance with `KindBadge`; computed = accent colour, model-generated = `text-model`; never display a number the API did not return. Use theme tokens only (`bg-surface`, `text-fg-2`, …), never hex values: they are defined in `src/index.css` for Sand (default) and Charcoal (`data-theme="charcoal"`), and any new text colour must stay ≥ 4.5:1 in both (D-23).

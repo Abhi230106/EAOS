@@ -135,3 +135,11 @@ The owner approved removing the pre-Stage-4 path. Removed: `/orchestrate` and ev
 
 ### D-26 Frontend tooling: Vite 6.4.6, Vitest — Accepted 2026-11-25 (owner approved downloads)
 Vite 5.4.21 → 6.4.6 clears all ten `npm audit` findings (dev server only, several Windows-specific); the React and Tailwind plugins already supported Vite 6. Vitest 5.1.0 + jsdom 31 + Testing Library 16 add automated dashboard tests (`npm test`). All pinned exactly, each published at least two weeks before installation.
+
+### D-27 Packaging: three containers, same-origin proxy, migrations on start — Accepted 2026-11-25
+* **The web container proxies the API.** nginx serves the built dashboard and forwards `/api` (including WebSocket upgrades) and `/health` to the API container, so the browser only ever talks to one origin. This matches the Vite dev proxy (D-22), so the code is identical in development and in Docker.
+* **Migrations run at API start** (`alembic upgrade head` in the entrypoint) and the container refuses to start if they fail. The healthcheck uses `/health/ready` (database reachable, revision known), and the web container starts only after the API is healthy.
+* **Local-first models.** The API uses the host's Ollama by default (`host.docker.internal`, with `host-gateway` mapped for Linux). An `ollama` service exists behind a compose profile, so nothing large is downloaded unless asked.
+* **Pinned, aged base images** (the same versions the tests ran on: Python 3.12.10; Node 22.21.1 only for the build; nginx 1.28 stable). The API runs as a non-root user.
+* **The smoke test is dependency-free** (Python standard library, including a minimal WebSocket client), so it runs on any machine that can reach the stack.
+* **Lesson recorded:** the first container build failed because `packaging` was imported but undeclared; it had come into the development environment through another tool. Clean images are the real test of `requirements.txt`, and an import scan now confirms every third-party import is declared.
