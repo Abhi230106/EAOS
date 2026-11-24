@@ -1,30 +1,56 @@
 @import "tailwindcss";
 
-/* Palette carried over from the original UI (dark navy, restrained blue). */
+/* Palette #EFE8DD (cream) · #76ABAE (teal) · #303841 (charcoal) · #FF5722 (orange), D-23.
+   Default = "Sand" (light). The palette's teal and orange are too pale for text on cream
+   (2.1:1 and 2.6:1), so text uses darker shades of them; the raw colours are used for fills,
+   bars and borders. Every text colour below meets WCAG AA (>= 4.5:1) on bg and surface.
+   Model-generated content keeps its own purple in both themes. */
 @theme {
-  --color-bg: #050912;
-  --color-surface: #0a111c;
-  --color-elevated: #0e1724;
-  --color-line: #1b2a3a;
-  --color-line-strong: #2a3f55;
-  --color-accent: #8cc8ff;
-  --color-accent-dim: #527a9f;
-  --color-fg: #f1f5f9;
-  --color-fg-2: #a7b4c3;
-  --color-muted: #64748b;
-  --color-ok: #6fcf97;
-  --color-warn: #d9b96e;
-  --color-err: #d97878;
-  --color-model: #c4a7e7; /* model-generated content */
+  --color-bg: #efe8dd;
+  --color-surface: #f8f4ee;
+  --color-elevated: #fffdf9;
+  --color-line: #ddd3c4;
+  --color-line-strong: #c3b7a5;
+  --color-accent: #2f6d71;      /* palette teal, darkened for text */
+  --color-accent-dim: #76abae;  /* palette teal: fills, bars, borders */
+  --color-fg: #303841;          /* palette charcoal */
+  --color-fg-2: #4b5560;
+  --color-muted: #5c646e;
+  --color-ok: #266b41;
+  --color-warn: #8a5d00;
+  --color-err: #b03a0a;         /* palette orange, darkened for text */
+  --color-model: #6f42b8;       /* model-generated content */
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
 }
 
+/* "Charcoal" dark option: same palette, selected with the sidebar switch. */
+:root[data-theme="charcoal"] {
+  --color-bg: #262d35;
+  --color-surface: #303841;
+  --color-elevated: #39424c;
+  --color-line: #414b56;
+  --color-line-strong: #56616d;
+  --color-accent: #76abae;
+  --color-accent-dim: #4f7f82;
+  --color-fg: #efe8dd;
+  --color-fg-2: #cdc5b8;
+  --color-muted: #aea89e;
+  --color-ok: #93cf9f;
+  --color-warn: #f0bd57;
+  --color-err: #ff7a50; /* palette orange, lightened slightly for small text */
+  --color-model: #c8aef0;
+}
+
 html, body, #root { height: 100%; }
 body { @apply bg-bg text-fg font-sans antialiased; }
-::selection { background: rgb(140 200 255 / 0.25); }
+::selection { background: rgb(118 171 174 / 0.35); }
 
-/* React Flow, dark */
+/* React Flow: use the theme's canvas, grid and control colours instead of its built-in ones */
+:root .react-flow.dark {
+  --xy-background-color-default: var(--color-bg);
+  --xy-background-pattern-dots-color-default: var(--color-line-strong);
+}
 .react-flow__attribution { display: none; }
-.react-flow__controls-button { background: var(--color-elevated); border-color: var(--color-line); fill: var(--color-fg-2); }
-.react-flow__controls-button:hover { background: var(--color-line); }
+:root .react-flow .react-flow__controls-button { background: var(--color-elevated); border-color: var(--color-line); fill: var(--color-fg-2); color: var(--color-fg-2); }
+:root .react-flow .react-flow__controls-button:hover { background: var(--color-line); }

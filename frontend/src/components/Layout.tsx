@@ -1,11 +1,12 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity, Bot, Gauge, GitBranch, Layers, PlayCircle, Route as RouteIcon, Settings, Workflow,
+  Activity, Bot, Gauge, GitBranch, Layers, Moon, PlayCircle, Route as RouteIcon, Settings, Sun, Workflow,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { cx } from './ui';
 import { ErrorBoundary } from './ErrorBoundary';
+import { useTheme, type Theme } from '../lib/theme';
 
 const NAV = [
   { to: '/', label: 'Overview', icon: Gauge, end: true },
@@ -26,6 +27,22 @@ function BackendStatus() {
     <div className="flex items-center gap-2 text-xs text-fg-2" title={JSON.stringify(ready.data?.checks ?? ready.error?.message ?? '')}>
       <span className={cx('h-2 w-2 rounded-full', ready.isLoading ? 'bg-muted' : ok ? 'bg-ok' : 'bg-err')} />
       {label}
+    </div>
+  );
+}
+
+function ThemeSwitch() {
+  const { theme, setTheme } = useTheme();
+  const opts: [Theme, string, typeof Sun][] = [['sand', 'Light', Sun], ['charcoal', 'Dark', Moon]];
+  return (
+    <div className="grid grid-cols-2 gap-1 rounded-md border border-line p-0.5" role="radiogroup" aria-label="Colour theme">
+      {opts.map(([value, label, Icon]) => (
+        <button key={value} role="radio" aria-checked={theme === value} onClick={() => setTheme(value)}
+          className={cx('flex items-center justify-center gap-1.5 rounded px-2 py-1 text-xs',
+            theme === value ? 'bg-elevated text-fg shadow-sm' : 'text-muted hover:text-fg')}>
+          <Icon className="h-3.5 w-3.5" />{label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -52,7 +69,10 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-line px-4 py-3"><BackendStatus /></div>
+        <div className="space-y-3 border-t border-line px-4 py-3">
+          <ThemeSwitch />
+          <BackendStatus />
+        </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-7xl px-6 py-6"><ErrorBoundary resetKey={pathname}><Outlet /></ErrorBoundary></div>

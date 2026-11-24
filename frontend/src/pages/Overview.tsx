@@ -64,15 +64,14 @@ export default function Overview() {
           <ErrorBox error={runs.error} />
           {runs.data && runs.data.length === 0 && <Empty>No runs yet. Start one from the Workflow Builder.</Empty>}
           {runs.data && runs.data.length > 0 && (
-            <Table head={['Run', 'Objective', 'State', 'Planner', 'Started', 'Duration']}>
+            <Table head={['Run', 'Objective', 'State', 'Started', 'Duration']}>
               {runs.data.map((r) => (
                 <tr key={r.id} className="hover:bg-elevated">
                   <td className={td}><Link className="font-mono text-accent" to={`/runs/${r.id}`}>{shortId(r.id)}</Link></td>
-                  <td className={td + ' max-w-xs truncate text-fg-2'} title={r.objective}>{r.objective}</td>
+                  <td className={td + ' max-w-[16rem] truncate text-fg-2'} title={r.objective}>{r.objective}</td>
                   <td className={td}><StateBadge state={r.state} /></td>
-                  <td className={td + ' text-fg-2'}>{r.planner}</td>
-                  <td className={td + ' text-fg-2'}>{time(r.started_at)}</td>
-                  <td className={td + ' font-mono text-fg-2'}>{duration(r.started_at, r.finished_at)}</td>
+                  <td className={td + ' whitespace-nowrap text-fg-2'}>{time(r.started_at)}</td>
+                  <td className={td + ' whitespace-nowrap font-mono text-fg-2'}>{duration(r.started_at, r.finished_at)}</td>
                 </tr>
               ))}
             </Table>

@@ -50,7 +50,8 @@ export function Card({ title, actions, children, className }: {
   title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
 }) {
   return (
-    <section className={cx('rounded-lg border border-line bg-surface', className)}>
+    // min-w-0: inside a grid, let the card shrink so wide content (tables, JSON) scrolls inside it
+    <section className={cx('min-w-0 rounded-lg border border-line bg-surface', className)}>
       {(title || actions) && (
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
           <h2 className="text-sm font-medium text-fg">{title}</h2>

@@ -107,3 +107,10 @@ Python agent code can't live in a database, so `AgentCatalog` holds loaded imple
 * **No extra libraries beyond D-11.** No chart library (simple CSS bars), no markdown renderer (the report is rendered from its structured fields; `report.md` is downloadable), no layout engine for the graph (columns by dependency depth), and no `@types/node` (`vite.config.ts` is excluded from the browser type-check).
 * **Frontend testing is a gap.** Verification for Part I is `tsc --strict`, `vite build` and a scripted browser walkthrough against the real stack. An automated UI test runner (e.g. Vitest + Testing Library or Playwright) would need new dependencies and is proposed for Stage 11.
 * **Legacy backend path kept, marked deprecated.** `/orchestrate`, the legacy engine, `SharedContext` and legacy discovery have no UI caller any more. Their responses carry `Deprecation: true` and a successor link. Deleting them needs the owner's approval (CLAUDE.md rule).
+
+### D-23 Colour scheme: Sand (light) default, Charcoal (dark) option — Accepted 2026-11-24 (owner)
+The owner compared four palettes on the live dashboard: Classic (original), Ocean, Charcoal and Sand. They chose the palette #EFE8DD / #76ABAE / #303841 / #FF5722 as **Sand** (light, default), with **Charcoal** (dark) available from a sidebar toggle.
+* **Why light by default:** a report-like look suits a system whose output is an analysis report. Light themes also survive projectors (dark navy and charcoal wash out to grey) and print well as screenshots in the project report.
+* **Contrast rule:** the palette's teal and orange measure only 2.1:1 and 2.6:1 on cream, so text uses darkened shades (#2F6D71, #B03A0A). The raw colours are kept for fills, bars and borders. Every text token was checked to be ≥ 4.5:1 in both themes.
+* **Provenance colours stay separate:** model-generated content keeps a purple in both themes (#6F42B8 light, #C8AEF0 dark), distinct from the teal used for computed content.
+* Classic (lowest contrast of the four, 3.98:1 muted text) and Ocean (hues too close, so status colours stood out less) were retired.

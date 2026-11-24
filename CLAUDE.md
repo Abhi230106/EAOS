@@ -53,4 +53,4 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - `samples/` holds synthetic datasets with injected ground truth (`samples/generate.py`); end-to-end tests assert against it.
 - Legacy unversioned routes (`/agents`, `/orchestrate`, …) still exist, marked `Deprecation: true`; no UI uses them. Removal awaits owner approval.
 - `README.md` still describes the original Antigravity build; it is rewritten with the Stage 11 Docker instructions.
-- Frontend UI conventions: show provenance with `KindBadge`; computed = accent colour, model-generated = `text-model`; never display a number the API did not return.
+- Frontend UI conventions: show provenance with `KindBadge`; computed = accent colour, model-generated = `text-model`; never display a number the API did not return. Use theme tokens only (`bg-surface`, `text-fg-2`, …), never hex values: they are defined in `src/index.css` for Sand (default) and Charcoal (`data-theme="charcoal"`), and any new text colour must stay ≥ 4.5:1 in both (D-23).

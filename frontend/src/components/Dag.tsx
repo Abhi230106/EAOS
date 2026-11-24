@@ -81,7 +81,7 @@ export function Dag({ tasks, selected, onSelect, height = 420 }: {
     }));
     const edges: Edge[] = tasks.flatMap((t) => t.depends_on.map((d) => ({
       id: `${d}->${t.key}`, source: d, target: t.key, animated: t.state === 'RUNNING',
-      style: { stroke: '#2a3f55', strokeWidth: 1.5 },
+      style: { stroke: 'var(--color-line-strong)', strokeWidth: 1.5 },
     })));
     return { nextNodes, edges };
   }, [tasks, selected]);
@@ -104,7 +104,7 @@ export function Dag({ tasks, selected, onSelect, height = 420 }: {
       <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: 0.15 }}
         nodesConnectable={false} onNodeClick={(_, n) => onSelect?.(n.id)} proOptions={{ hideAttribution: true }}
         colorMode="dark" minZoom={0.3}>
-        <Background color="#1b2a3a" gap={20} />
+        <Background gap={20} />
         <Controls showInteractive={false} />
       </ReactFlow>
     </div>
