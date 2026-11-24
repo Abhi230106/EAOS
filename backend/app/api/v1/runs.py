@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,7 +36,7 @@ async def _run_out(session: AsyncSession, run_id: uuid.UUID) -> RunOut:
 
 
 @router.post("/runs", response_model=RunOut, status_code=status.HTTP_202_ACCEPTED)
-async def create_run(body: RunCreate, session: AsyncSession = Depends(get_session),
+async def create_run(body: RunCreate, request: Request, session: AsyncSession = Depends(get_session),
                      gateway: LLMGateway = Depends(get_llm_gateway)):
     """Plan (if an objective is given), validate, persist the run and start it in the background.
 
@@ -50,7 +50,9 @@ async def create_run(body: RunCreate, session: AsyncSession = Depends(get_sessio
         outcome = await plan_objective(body.objective, body.dataset_csv, mode=body.planner, view=view,
                                        gateway=gateway, artifacts=body.artifacts)
         plan, planning = outcome.plan, outcome.summary()
+    principal = getattr(request.state, "principal", None)
     run = await run_manager.submit(plan, dataset_csv=body.dataset_csv, artifacts=body.artifacts,
+                                   created_by=principal.name if principal else None,
                                    max_parallel=body.max_parallel,
                                    weights=body.weights, planning=planning)
     return await _run_out(session, run.id)

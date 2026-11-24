@@ -31,11 +31,12 @@ Every number in a result is computed and states its method. Model output is labe
 Requirements: Docker Desktop. Optional: [Ollama](https://ollama.com) running on the host with `qwen2.5:7b` (`ollama pull qwen2.5:7b`), for the LLM planner, research, postmortem narratives and summaries. Everything else works without it.
 
 ```bash
+cp .env.example .env              # then put a key in EAOS_API_KEYS (see Authentication)
 docker compose up -d --build
-python scripts/smoke_test.py      # end-to-end check of the running stack
+python scripts/smoke_test.py      # end-to-end check of the running stack (reads the key from .env)
 ```
 
-Open **http://localhost:8080**, go to *Workflow Builder*, pick a *Scenario*, then *Preview plan* → *Run this plan*.
+Open **http://localhost:8080**, sign in with your API key, go to *Workflow Builder*, pick a *Scenario*, then *Preview plan* → *Run this plan*.
 
 | Service | URL | Notes |
 |---|---|---|
@@ -90,10 +91,20 @@ docs/       architecture, decisions (ADRs), implementation status, roadmap, agen
 docker/     PostgreSQL init scripts
 ```
 
+## Authentication
+
+The Docker stack runs with `ENVIRONMENT=production`, so the API refuses to start without API keys.
+
+1. Generate a key: `cd backend && python -m app.core.auth`.
+2. Put it in the root `.env` (git-ignored): `EAOS_API_KEYS=admin=<key>`. Several keys are comma-separated `label=key` pairs; the label is the name shown in the dashboard and recorded on each run as `created_by`.
+3. Sign in at http://localhost:8080 with the key. The dashboard keeps it only for that browser tab.
+
+API clients send `Authorization: Bearer <key>` (or `X-API-Key: <key>`). WebSocket clients offer the subprotocols `eaos.v1` and `eaos.key.<key>`. Ten wrong keys within a minute from one address get HTTP 429 for the rest of that minute. In local development (`uvicorn` with no `EAOS_API_KEYS`) authentication is off. Design notes: [D-28](docs/decisions.md).
+
 ## Known limitations (Part I)
 
 * Runs execute in the API process. A run interrupted by a restart is marked FAILED and is not resumed; distributed workers are Part II.
 * Agents run in-process. Contracts registered through the API without code are stored but not executable (HTTP/MCP agents are Part II).
-* There is no authentication yet (planned as API keys); keep the stack on a trusted network.
+* Authentication is API keys with a single role: every key can do everything. There is no SSO, and the stack serves plain HTTP, so put TLS in front of it before exposing it beyond a trusted network.
 * Vulnerability matching uses an advisory file you supply; EAOS makes no network lookups.
 * Model-written text (narratives, summaries, research notes) can misstate facts. It is always labelled, and checked where possible, but never treated as computed truth.

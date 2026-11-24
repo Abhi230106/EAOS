@@ -1,11 +1,12 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity, Bot, Gauge, GitBranch, Layers, Moon, PlayCircle, Route as RouteIcon, Settings, Sun, Workflow,
+  Activity, Bot, Gauge, GitBranch, Layers, LogOut, Moon, PlayCircle, Route as RouteIcon, Settings, Sun, Workflow,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { cx } from './ui';
 import { ErrorBoundary } from './ErrorBoundary';
+import { useSession } from './AuthGate';
 import { useTheme, type Theme } from '../lib/theme';
 
 const NAV = [
@@ -27,6 +28,19 @@ function BackendStatus() {
     <div className="flex items-center gap-2 text-xs text-fg-2" title={JSON.stringify(ready.data?.checks ?? ready.error?.message ?? '')}>
       <span className={cx('h-2 w-2 rounded-full', ready.isLoading ? 'bg-muted' : ok ? 'bg-ok' : 'bg-err')} />
       {label}
+    </div>
+  );
+}
+
+function SessionInfo() {
+  const { principal, authRequired, signOut } = useSession();
+  if (!authRequired) {
+    return <div className="text-[11px] text-warn" title="No API keys configured (development mode)">Authentication disabled</div>;
+  }
+  return (
+    <div className="flex items-center justify-between text-xs text-fg-2">
+      <span>Signed in as <span className="font-mono text-fg">{principal}</span></span>
+      <button onClick={signOut} className="text-muted hover:text-fg" aria-label="Sign out" title="Sign out"><LogOut className="h-4 w-4" /></button>
     </div>
   );
 }
@@ -71,6 +85,7 @@ export function Layout() {
         </nav>
         <div className="space-y-3 border-t border-line px-4 py-3">
           <ThemeSwitch />
+          <SessionInfo />
           <BackendStatus />
         </div>
       </aside>

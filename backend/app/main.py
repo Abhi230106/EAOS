@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
@@ -13,6 +13,8 @@ from app.api.v1.selection import router as v1_selection_router
 from app.api.v1.llm import router as v1_llm_router
 from app.api.v1.stream import router as v1_stream_router
 from app.api.v1.system import router as v1_system_router
+from app.api.v1.auth import router as v1_auth_router
+from app.core.auth import require_principal
 from app.llm.gateway import close_llm_gateway
 from app.telemetry import otel
 from app.agents.builtin import builtin_agents
@@ -83,12 +85,13 @@ app.add_middleware(
 install_error_handlers(app)
 
 app.include_router(health_router)
-app.include_router(v1_agents_router, prefix="/api/v1")
-app.include_router(v1_runs_router, prefix="/api/v1")
-app.include_router(v1_selection_router, prefix="/api/v1")
-app.include_router(v1_llm_router, prefix="/api/v1")
+# Public: health probes and auth status. Everything else under /api/v1 requires an API key when
+# keys are configured (D-28); WebSocket streams check the key in their handshake (api/v1/stream.py).
+app.include_router(v1_auth_router, prefix="/api/v1")
+_protected = [Depends(require_principal)]
+for _router in (v1_agents_router, v1_runs_router, v1_selection_router, v1_llm_router, v1_system_router):
+    app.include_router(_router, prefix="/api/v1", dependencies=_protected)
 app.include_router(v1_stream_router, prefix="/api/v1")
-app.include_router(v1_system_router, prefix="/api/v1")
 
 if __name__ == "__main__":
     import uvicorn

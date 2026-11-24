@@ -10,6 +10,8 @@ from typing import Annotated, Literal
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from app.core.keys import parse_keys
+
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -55,6 +57,11 @@ class Settings(BaseSettings):
     OTEL_EXPORTER: Literal["none", "console", "otlp"] = "none"
     OTEL_SERVICE_NAME: str = "eaos"
 
+    # API keys (D-12/D-28): "label=key,label2=key2". Empty = authentication disabled (refused in production).
+    API_KEYS: SecretStr | None = Field(default=None, validation_alias="EAOS_API_KEYS")
+    AUTH_MAX_FAILURES: int = Field(default=10, ge=1, le=1000)
+    AUTH_LOCKOUT_S: float = Field(default=60.0, gt=0, le=3600)
+
     # Synthetic demo datasets served by GET /api/v1/samples
     SAMPLES_DIR: str = str(_BACKEND_DIR.parent / "samples")
 
@@ -90,6 +97,15 @@ class Settings(BaseSettings):
         if level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
             raise ValueError(f"invalid LOG_LEVEL '{value}'")
         return level
+
+    @model_validator(mode="after")
+    def _keys_valid_and_required_in_production(self) -> "Settings":
+        raw = self.API_KEYS.get_secret_value() if self.API_KEYS is not None else ""
+        keys = parse_keys(raw)  # raises ValueError for short keys / duplicate labels
+        if self.ENVIRONMENT == "production" and not keys:
+            raise ValueError("EAOS_API_KEYS must be set when ENVIRONMENT=production "
+                             "(generate one with: python -m app.core.auth)")
+        return self
 
     @model_validator(mode="after")
     def _weights_sum_to_one(self) -> "Settings":

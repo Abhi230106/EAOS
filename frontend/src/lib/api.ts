@@ -3,6 +3,7 @@ import type {
   Agent, AgentAttempt, AgentHealth, AgentMetrics, Attempt, Json, PlanOut, PlanSpec, Preview, Run, RunEvent,
   RunSummary, Sample, SampleBundle, SelectionDecision, Weights,
 } from './types';
+import { getApiKey, signalUnauthorized } from './auth';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -13,9 +14,13 @@ export class ApiError extends Error {
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
+    const headers: Record<string, string> = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const key = getApiKey();
+    if (key) headers.Authorization = `Bearer ${key}`;
     res = await fetch(path, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -31,6 +36,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   const payload = data as { error?: { code: string; message: string }; detail?: unknown } | null;
   if (!res.ok) {
+    if (res.status === 401) signalUnauthorized();
     if (payload?.error) throw new ApiError(res.status, payload.error.code, payload.error.message);
     if (Array.isArray(payload?.detail)) {
       // FastAPI request validation (422)
@@ -52,6 +58,8 @@ export interface RunCreate {
 }
 
 export const api = {
+  authStatus: () => get<{ auth_required: boolean }>('/auth/status'),
+  whoami: () => get<{ principal: string; authenticated: boolean }>('/auth/whoami'),
   ready: () => request<{ status: string; checks: { database: Json } }>('GET', '/health/ready'),
   overview: () => get<Json>('/overview'),
   settings: () => get<Json>('/settings'),

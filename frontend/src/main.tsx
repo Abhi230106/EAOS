@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import './index.css';
 import { Layout } from './components/Layout';
+import { AuthGate } from './components/AuthGate';
 import { Empty } from './components/ui';
 import Overview from './pages/Overview';
 import Agents from './pages/Agents';
@@ -29,6 +30,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <AuthGate>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Overview />} />
@@ -46,6 +48,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+        </AuthGate>
       </BrowserRouter>
     </QueryClientProvider>
   </React.StrictMode>,

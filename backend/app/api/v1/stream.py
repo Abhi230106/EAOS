@@ -19,6 +19,7 @@ import uuid
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
+from app.core.auth import websocket_principal
 from app.core.logging import get_logger
 from app.db.repositories import RunRepository
 from app.db.session import get_sessionmaker
@@ -31,6 +32,7 @@ logger = get_logger(__name__)
 HEARTBEAT_S = 15.0
 BATCH = 500
 CLOSE_NOT_FOUND = 4404
+CLOSE_UNAUTHORIZED = 4401
 
 
 def _message(e) -> dict:
@@ -70,9 +72,21 @@ async def _pump(ws: WebSocket, run_id: uuid.UUID | None, after_seq: int) -> None
                 await ws.send_json({"type": "heartbeat", "last_seq": last})
 
 
+async def _accept(ws: WebSocket) -> bool:
+    """Accept the connection; if the API key (offered as subprotocol 'eaos.key.<key>') is missing or wrong,
+    close with 4401 so clients can tell an auth failure from a network one."""
+    principal, subprotocol = websocket_principal(ws)
+    await ws.accept(subprotocol=subprotocol)
+    if principal is None:
+        await ws.close(code=CLOSE_UNAUTHORIZED, reason="unauthorized")
+        return False
+    return True
+
+
 @router.websocket("/runs/{run_id}/stream")
 async def run_stream(ws: WebSocket, run_id: uuid.UUID, after_seq: int = Query(0, ge=0)):
-    await ws.accept()
+    if not await _accept(ws):
+        return
     async with get_sessionmaker()() as s:
         if await RunRepository(s).get_run(run_id) is None:
             await ws.close(code=CLOSE_NOT_FOUND, reason=f"run {run_id} not found")
@@ -86,7 +100,8 @@ async def run_stream(ws: WebSocket, run_id: uuid.UUID, after_seq: int = Query(0,
 
 @router.websocket("/events/stream")
 async def all_events_stream(ws: WebSocket, after_seq: int = Query(0, ge=0)):
-    await ws.accept()
+    if not await _accept(ws):
+        return
     try:
         await _pump(ws, None, after_seq)
     except WebSocketDisconnect:

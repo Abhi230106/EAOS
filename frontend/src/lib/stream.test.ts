@@ -8,7 +8,7 @@ class FakeSocket {
   onmessage: ((m: { data: string }) => void) | null = null;
   onclose: ((e: { code: number }) => void) | null = null;
   closed = false;
-  constructor(public url: string) { FakeSocket.all.push(this); }
+  constructor(public url: string, public protocols?: string[]) { FakeSocket.all.push(this); }
   open() { this.onopen?.(); }
   send(msg: object) { this.onmessage?.({ data: JSON.stringify(msg) }); }
   drop(code = 1006) { this.onclose?.({ code }); }
@@ -30,6 +30,27 @@ afterEach(() => {
 });
 
 describe('useEventStream', () => {
+  it('sends the API key in the handshake subprotocols, never in the URL', () => {
+    sessionStorage.setItem('eaos-api-key', 'secret-key-123');
+    renderHook(() => useEventStream('r1', 0));
+    const s = FakeSocket.all[0];
+    expect(s.protocols).toEqual(['eaos.v1', 'eaos.key.secret-key-123']);
+    expect(s.url).not.toContain('secret');
+    sessionStorage.clear();
+  });
+
+  it('stops and signals sign-in when the server rejects the key (4401)', () => {
+    const onUnauthorized = vi.fn();
+    window.addEventListener('eaos:unauthorized', onUnauthorized);
+    const { result } = renderHook(() => useEventStream('r1', 0));
+    act(() => FakeSocket.all[0].drop(4401));
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(result.current.status).toBe('unauthorized');
+    expect(FakeSocket.all).toHaveLength(1);
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+    window.removeEventListener('eaos:unauthorized', onUnauthorized);
+  });
+
   it('collects events, and resumes after the last seq when the connection drops', () => {
     const onEvent = vi.fn();
     const { result } = renderHook(() => useEventStream('r1', 0, { onEvent }));

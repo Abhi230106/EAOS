@@ -173,7 +173,7 @@ class RunManager:
     async def submit(self, plan: PlanSpec, *, dataset_csv: str | None = None,
                      artifacts: dict[str, str] | None = None,
                      max_parallel: int | None = None, weights: SelectionWeights | None = None,
-                     planning: dict[str, Any] | None = None) -> RunRow:
+                     planning: dict[str, Any] | None = None, created_by: str | None = None) -> RunRow:
         """Validate, persist and start a run. Returns the PENDING run row; execution continues in background.
 
         ``dataset_csv`` is the run's primary dataset; ``artifacts`` are further named text inputs
@@ -186,6 +186,8 @@ class RunManager:
             repo = RunRepository(s)
             dataset_id = await self._store_dataset(s, dataset_csv) if dataset_csv is not None else None
             options: dict[str, Any] = {"max_parallel": max_parallel}
+            if created_by:
+                options["created_by"] = created_by
             if artifacts:
                 options["artifacts"] = {name: str(await self._store_artifact(s, name, text))
                                         for name, text in artifacts.items()}
@@ -195,7 +197,8 @@ class RunManager:
                 options["planning"] = planning
             run = await repo.create_run(plan, dataset_id=dataset_id, options=options)
             await repo.append_event(run.id, "RUN_CREATED", f"run created with {len(plan.tasks)} task(s)",
-                                    payload={"planner": plan.planner, "planning": planning, "order": list(compiled.order),
+                                    payload={"planner": plan.planner, "planning": planning, "created_by": created_by,
+                                             "order": list(compiled.order),
                                              "max_parallel": max_parallel})
             await s.commit()
         handle = _RunHandle()

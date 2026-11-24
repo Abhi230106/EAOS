@@ -32,6 +32,7 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - When editing docs from Python on Windows, pass `encoding="utf-8"` to `read_text`/`write_text` (the default is cp1252, so non-ASCII search strings silently fail to match).
 - Logging: `from app.core.logging import get_logger`; never `print`. Settings: `from app.core.config import settings`.
 - New agents: subclass `BaseAgent`, declare `permitted_tools` truthfully, add to `agents/builtin.py`. Errors in v1 handlers: raise `EAOSError`; the handler maps codes to HTTP status.
+- Auth (D-28): new `/api/v1` routers are mounted with `dependencies=[Depends(require_principal)]` in `main.py`; WebSocket handlers call `_accept` in `api/v1/stream.py`. Only `/health/*` and `/api/v1/auth/status` are public. Never put keys in URLs or logs.
 - New domain types go in `contracts/`; raise `EAOSError(ErrorCode.X, ...)` for classified failures.
 
 ## Hard rules for this project

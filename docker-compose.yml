@@ -1,5 +1,6 @@
 # EAOS: full stack.  Credentials here are for local use only.
 #
+#   cp .env.example .env  (and put a generated key in it), then
 #   docker compose up -d --build      # postgres + api + web  ->  http://localhost:8080
 #   python scripts/smoke_test.py      # end-to-end check of the running stack
 #
@@ -39,6 +40,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://eaos:eaos_dev@postgres:5432/eaos
       ENVIRONMENT: production
+      EAOS_API_KEYS: ${EAOS_API_KEYS:?Set EAOS_API_KEYS in .env - see .env.example and README}
       LOG_FORMAT: json
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}

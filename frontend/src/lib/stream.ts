@@ -1,9 +1,10 @@
 // WebSocket subscription to /api/v1/.../stream with resume-by-seq on reconnect.
 import { useEffect, useRef, useState } from 'react';
 import { wsUrl } from './api';
+import { getApiKey, signalUnauthorized } from './auth';
 import type { RunEvent } from './types';
 
-export type StreamStatus = 'connecting' | 'live' | 'ended' | 'reconnecting';
+export type StreamStatus = 'connecting' | 'live' | 'ended' | 'reconnecting' | 'unauthorized';
 
 interface Options {
   /** Called for every event as it arrives (e.g. to refresh queries). */
@@ -34,7 +35,10 @@ export function useEventStream(runId: string | null, startAfter: number | null =
 
     const connect = () => {
       const path = runId ? `/runs/${runId}/stream` : '/events/stream';
-      ws = new WebSocket(wsUrl(`${path}?after_seq=${lastSeq}`));
+      // the key travels in the handshake's subprotocol list, never in the URL (D-28)
+      const key = getApiKey();
+      const protocols = key ? ['eaos.v1', `eaos.key.${key}`] : ['eaos.v1'];
+      ws = new WebSocket(wsUrl(`${path}?after_seq=${lastSeq}`), protocols);
       ws.onopen = () => setStatus('live');
       ws.onmessage = (msg) => {
         const m = JSON.parse(msg.data);
@@ -53,6 +57,12 @@ export function useEventStream(runId: string | null, startAfter: number | null =
         }
       };
       ws.onclose = (ev) => {
+        if (ev.code === 4401) {
+          stopped = true;
+          setStatus('unauthorized');
+          signalUnauthorized();
+          return;
+        }
         if (stopped || ev.code === 4404) {
           if (ev.code === 4404) setStatus('ended');
           return;

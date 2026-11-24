@@ -96,7 +96,7 @@ No database, no migrations, no Docker files, no Redis, no LLM integration of any
 | Redis | — | **N** (P2) | |
 | LLM gateway (Ollama/cloud) | `app/llm/` | **W** (Stage 6) | Gateway + two providers + usage accounting, tested with mocked HTTP and live Ollama. No agent or planner uses it yet (Stages 7–8). |
 | WebSocket events | `api/v1/stream.py`, `telemetry/bus.py` | **W** (Stage 9) | Commit-driven, DB-backed, resumable by `seq`. |
-| Auth / API versioning | — | **N** | |
+| Auth / API versioning | `core/auth.py`, `core/keys.py`, `api/v1/auth.py`, `frontend/src/components/AuthGate.tsx` | **W** (Stage 12) | `/api/v1` versioned. API keys from `EAOS_API_KEYS` (digests only); REST via Bearer or `X-API-Key`, WebSockets via the `eaos.key.<key>` subprotocol (close 4401); wrong-key throttling (429); runs record `created_by`; production refuses to start without keys. Dashboard sign-in screen; key kept in sessionStorage. Single role: every key can do everything (no RBAC). 10 backend + 6 frontend tests; smoke test checks 401 and sign-in. |
 | OpenTelemetry / structured logging | `telemetry/otel.py`, `core/logging.py` | **W** (Stages 1, 9) | Structured logs; OTel spans for run/task/select/attempt/LLM/plan; console or OTLP export. |
 | Version control | — | **W** (Stage 0) | Was not a git repository at audit time; initialised 2026-11-19. |
 

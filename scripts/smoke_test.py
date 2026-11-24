@@ -2,10 +2,12 @@
 
     docker compose up -d --build
     python scripts/smoke_test.py                 # default http://localhost:8080 (through the web container)
-    python scripts/smoke_test.py --base http://localhost:8080 --timeout 180
+    python scripts/smoke_test.py --base http://localhost:8080 --timeout 180 --api-key <key>
+
+The API key comes from --api-key, else $EAOS_API_KEY, else the first key in EAOS_API_KEYS of ./.env.
 
 Checks, in order: the dashboard is served (including a client-side route), the API is ready behind the
-proxy, the agent registry is populated, a run of the release-readiness sample executes and reaches the
+proxy, anonymous API calls are refused (401), the agent registry is populated, a run of the release-readiness sample executes and reaches the
 planted NO-GO decision, its events stream live over a WebSocket through the proxy, and the persisted
 events match what was streamed. Exits 0 only if every check passes.
 """
@@ -23,6 +25,21 @@ import urllib.request
 from urllib.parse import urlparse
 
 RESULTS: list[tuple[str, bool, str]] = []
+API_KEY: str | None = None
+
+
+def load_key(arg: str | None) -> str | None:
+    if arg:
+        return arg
+    if os.environ.get("EAOS_API_KEY"):
+        return os.environ["EAOS_API_KEY"]
+    env = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+    if os.path.exists(env):
+        for line in open(env, encoding="utf-8"):
+            if line.strip().startswith("EAOS_API_KEYS="):
+                first = line.split("=", 1)[1].strip().split(",")[0]
+                return first.split("=", 1)[1] if "=" in first else first
+    return None
 
 
 def check(name: str, ok: bool, detail: str = "") -> bool:
@@ -31,10 +48,12 @@ def check(name: str, ok: bool, detail: str = "") -> bool:
     return ok
 
 
-def http(base: str, method: str, path: str, body: object | None = None, timeout: float = 30):
+def http(base: str, method: str, path: str, body: object | None = None, timeout: float = 30, auth: bool = True):
+    headers = {"Content-Type": "application/json"} if body is not None else {}
+    if auth and API_KEY:
+        headers["Authorization"] = f"Bearer {API_KEY}"
     req = urllib.request.Request(base + path, method=method,
-                                 data=None if body is None else json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"} if body is not None else {})
+                                 data=None if body is None else json.dumps(body).encode(), headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read()
         ctype = r.headers.get("Content-Type", "")
@@ -60,8 +79,10 @@ def ws_collect(base: str, path: str, timeout: float) -> tuple[list[dict], dict |
     u = urlparse(base)
     sock = socket.create_connection((u.hostname, u.port or 80), timeout=timeout)
     key = base64.b64encode(os.urandom(16)).decode()
+    protocols = "eaos.v1" + (f", eaos.key.{API_KEY}" if API_KEY else "")  # key in the handshake, not the URL
     sock.sendall((f"GET {path} HTTP/1.1\r\nHost: {u.hostname}:{u.port or 80}\r\nUpgrade: websocket\r\n"
-                  f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+                  f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n"
+                  f"Sec-WebSocket-Protocol: {protocols}\r\n\r\n").encode())
     head = b""
     while b"\r\n\r\n" not in head:
         chunk = sock.recv(1024)
@@ -111,7 +132,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--base", default="http://localhost:8080", help="dashboard URL (nginx, proxies the API)")
     ap.add_argument("--timeout", type=float, default=180, help="seconds to wait for readiness and the run")
+    ap.add_argument("--api-key", help="API key (default: $EAOS_API_KEY or the first key in ./.env)")
     args = ap.parse_args()
+    global API_KEY
+    API_KEY = load_key(args.api_key)
     base = args.base.rstrip("/")
     print(f"EAOS smoke test against {base}")
 
@@ -126,6 +150,19 @@ def main() -> int:
     if not wait_ready(base, args.timeout):
         return summary()
 
+    _, auth = http(base, "GET", "/api/v1/auth/status", auth=False)
+    if auth["auth_required"]:
+        try:
+            http(base, "GET", "/api/v1/agents", auth=False)
+            check("anonymous API calls refused", False, "got 200 without a key")
+        except urllib.error.HTTPError as exc:
+            check("anonymous API calls refused", exc.code == 401, f"HTTP {exc.code}")
+        if not check("API key available", API_KEY is not None, "" if API_KEY else "no key: pass --api-key"):
+            return summary()
+        _, me = http(base, "GET", "/api/v1/auth/whoami")
+        check("API key accepted", me["authenticated"], f"signed in as {me['principal']}")
+    else:
+        check("authentication", True, "disabled on this server (development mode)")
     _, agents = http(base, "GET", "/api/v1/agents")
     check("agent registry populated", len(agents) >= 24, f"{len(agents)} agents")
     _, bundles = http(base, "GET", "/api/v1/sample-bundles")

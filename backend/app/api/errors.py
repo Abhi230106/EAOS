@@ -22,6 +22,8 @@ _STATUS = {
     ErrorCode.PROVIDER_UNAVAILABLE: 503,
     ErrorCode.OUTPUT_VALIDATION_FAILED: 502,  # an upstream model returned unusable output
     ErrorCode.TIMEOUT: 504,
+    ErrorCode.UNAUTHORIZED: 401,
+    ErrorCode.RATE_LIMITED: 429,
 }
 
 
@@ -32,7 +34,11 @@ def _body(code: ErrorCode, message: str) -> dict:
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(EAOSError)
     async def _eaos_error(_: Request, exc: EAOSError) -> JSONResponse:
-        return JSONResponse(status_code=_STATUS.get(exc.code, 500), content=_body(exc.code, exc.message))
+        headers = {"WWW-Authenticate": "Bearer"} if exc.code == ErrorCode.UNAUTHORIZED else None
+        if exc.code == ErrorCode.RATE_LIMITED:
+            headers = {"Retry-After": "60"}
+        return JSONResponse(status_code=_STATUS.get(exc.code, 500), content=_body(exc.code, exc.message),
+                            headers=headers)
 
     async def _connectivity(request: Request, exc: Exception) -> JSONResponse:
         logger.warning("database unavailable", extra={"path": request.url.path, "error": type(exc).__name__})

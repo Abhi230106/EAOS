@@ -47,6 +47,21 @@ describe('api client', () => {
     expect(spy).toHaveBeenCalled();
   });
 
+  it('sends the stored API key as a bearer token, and signals sign-in on 401', async () => {
+    sessionStorage.setItem('eaos-api-key', 'k-123');
+    mockFetch(200, []);
+    await api.agents();
+    const [, init] = vi.mocked(globalThis.fetch).mock.calls.at(-1)!;
+    expect((init!.headers as Record<string, string>).Authorization).toBe('Bearer k-123');
+    const onUnauthorized = vi.fn();
+    window.addEventListener('eaos:unauthorized', onUnauthorized);
+    mockFetch(401, { error: { code: 'UNAUTHORIZED', message: 'missing or invalid API key' } });
+    await api.agents().catch(() => undefined);
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+    window.removeEventListener('eaos:unauthorized', onUnauthorized);
+    sessionStorage.clear();
+  });
+
   it('builds same-origin WebSocket URLs', () => {
     expect(wsUrl('/runs/r1/stream')).toBe(`ws://${window.location.host}/api/v1/runs/r1/stream`);
   });
