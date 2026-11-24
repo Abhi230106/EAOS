@@ -13,6 +13,12 @@ from app.core.errors import EAOSError, ErrorCode
 OBJ, ARR, STR, NUM, INT = {"type": "object"}, {"type": "array"}, {"type": "string"}, {"type": "number"}, {"type": "integer"}
 NULLABLE_STR = {"type": ["string", "null"]}
 STR_LIST = {"type": "array", "items": {"type": "string"}}
+# Inputs that take the *name* of a run artifact (D-31). The compiler only accepts a supplied artifact name here,
+# never another task's output; the planner prompt lists these inputs separately.
+ARTIFACT_KEY = "x-eaos-artifact"
+ARTIFACT = {"type": "string", ARTIFACT_KEY: True, "description": "name of a run artifact"}
+ARTIFACT_LIST = {"type": "array", "items": {"type": "string"}, ARTIFACT_KEY: True,
+                 "description": "names of run artifacts"}
 
 # Uniform output of the enterprise agents: one line, a compact computed object, and the full result.
 STANDARD_OUTPUT = {"type": "object", "required": ["findings", "summary"],

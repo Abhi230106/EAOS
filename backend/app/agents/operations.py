@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from app.agents.base import BaseAgent
-from app.agents.common import ARR, NUM, STANDARD_OUTPUT, STR, call_tool, done, pick_source, schema
+from app.agents.common import ARR, ARTIFACT, NUM, STANDARD_OUTPUT, STR, call_tool, done, pick_source, schema
 
 
 class DoraMetricsAgent(BaseAgent):
@@ -12,7 +12,7 @@ class DoraMetricsAgent(BaseAgent):
             "Computes the four DORA delivery metrics from deployment history (and incidents if given): deployment "
             "frequency, lead time for changes, change failure rate and time to restore, each with a performance band.",
             ["dora_metrics", "delivery_performance"],
-            permitted_tools=("delivery_tool",), input_schema=schema(source=STR, incidents=STR),
+            permitted_tools=("delivery_tool",), input_schema=schema(source=ARTIFACT, incidents=ARTIFACT),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):
@@ -39,7 +39,7 @@ class FinOpsAgent(BaseAgent):
             "Analyses a cloud billing export: cost by service and team, unallocated share, daily spend anomalies "
             "(median/MAD), period-over-period changes and idle resources (cost with zero usage).",
             ["cloud_cost_analysis", "cost_anomaly_detection", "finops"],
-            permitted_tools=("finops_tool",), input_schema=schema(source=STR), output_schema=STANDARD_OUTPUT)
+            permitted_tools=("finops_tool",), input_schema=schema(source=ARTIFACT), output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):
         name, text = pick_source(ctx, "billing.csv", ["billing*.csv", "*cost*.csv"])
@@ -63,7 +63,7 @@ class CapacityPlannerAgent(BaseAgent):
             "Fits a linear trend per resource to utilisation history and forecasts days until a threshold "
             "(default 85%) with a range from the residuals; refuses to forecast when the trend is unreliable.",
             ["capacity_forecasting", "trend_analysis"],
-            permitted_tools=("finops_tool",), input_schema=schema(source=STR, threshold_pct=NUM),
+            permitted_tools=("finops_tool",), input_schema=schema(source=ARTIFACT, threshold_pct=NUM),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):
@@ -87,7 +87,7 @@ class AccessReviewerAgent(BaseAgent):
             "conflicts, terminated employees with active accounts and privileged service accounts.",
             ["access_review", "iam_audit", "compliance_check"],
             permitted_tools=("security_tool",),
-            input_schema=schema(source=STR, as_of=STR, dormant_days=NUM, privileged_roles=ARR, sod_conflicts=ARR),
+            input_schema=schema(source=ARTIFACT, as_of=STR, dormant_days=NUM, privileged_roles=ARR, sod_conflicts=ARR),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):

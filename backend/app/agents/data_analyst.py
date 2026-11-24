@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 
 from app.agents.base import BaseAgent
+from app.agents.common import ARTIFACT
 from app.contracts.agent import AgentResult
 from app.core.errors import EAOSError, ErrorCode
 
@@ -31,7 +32,7 @@ class DataAnalystAgent(BaseAgent):
             "Loads a CSV dataset, inspects its schema and computes per-column statistics and missing-value counts.",
             ["dataset_analysis", "data_profiling", "statistics"],
             permitted_tools=("file_tool", "python_calc"),
-            input_schema={"type": "object", "properties": {"csv": {"type": "string"}, "source": {"type": "string"}}},
+            input_schema={"type": "object", "properties": {"csv": {"type": "string"}, "source": ARTIFACT}},
             output_schema=DATA_PROFILE_SCHEMA,
         )
 

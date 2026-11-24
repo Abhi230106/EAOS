@@ -101,8 +101,9 @@ def _agents_block(view: CapabilityView) -> str:
     for a in view.runnable_agents:
         outputs = sorted(a.output_fields) if a.output_fields is not None else "not declared"
         inputs = sorted(a.input_fields) if a.input_fields is not None else "not declared"
+        files = f" File-name inputs: {sorted(a.artifact_inputs)}." if a.artifact_inputs else ""
         lines.append(f"- agent '{a.agent_key}', capabilities {sorted(a.capabilities)}: {a.description} "
-                     f"Accepts inputs: {inputs}. Outputs: {outputs}.")
+                     f"Accepts inputs: {inputs}.{files} Outputs: {outputs}.")
     return "\n".join(lines)
 
 
@@ -130,8 +131,9 @@ def build_messages(objective: str, dataset_csv: str | None, view: CapabilityView
         "4. input_refs (optional): input name -> '<upstream_key>.<output_field>'. The input name must be one "
         "the consuming agent Accepts, the upstream task must be in depends_on, and output_field must be one "
         "of the upstream agent's Outputs (a top-level field). Agents read the run's dataset themselves, so "
-        "do not pass it as an input. If an agent Accepts 'source', 'sources', 'base' or 'head', you may pass "
-        "artifact file names from 'Artifacts' through input_values (e.g. {\"source\": \"app.log\"}).\n"
+        "do not pass it as an input. An agent's File-name inputs take artifact file names from 'Artifacts', "
+        "only through input_values (e.g. {\"source\": \"app.log\"}); never wire another task's output into "
+        "them.\n"
         "5. A task's title and description must describe what its agent actually does (see the agent "
         "descriptions). Never name a task after work its agent cannot do. Do not give one agent several "
         "tasks that repeat the same work.\n"
@@ -255,7 +257,7 @@ class LLMPlanner:
             try:
                 spec, notes = draft_to_spec(objective, result.parsed, result.model, set(artifacts or {}))
                 record["corrections"] = notes + coerce_literals(spec, view)
-                issues = check_plan(spec, view)
+                issues = check_plan(spec, view, set(artifacts) if artifacts is not None else None)
             except ValidationError as exc:
                 spec, issues = None, _validation_issues(exc)
             record["issues"] = issues
@@ -299,6 +301,7 @@ async def _plan_objective(objective: str, dataset_csv: str | None, *, mode: Plan
     else:
         reason = None
     spec = rule_planner.plan_spec(objective, dataset_csv, list((artifacts or {}).keys()))
-    return PlanningOutcome(spec, mode, "rule", fallback_reason=reason, warnings=check_plan(spec, view),
+    names = set(artifacts) if artifacts is not None else None
+    return PlanningOutcome(spec, mode, "rule", fallback_reason=reason, warnings=check_plan(spec, view, names),
                            attempts=attempts)
 

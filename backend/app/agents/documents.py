@@ -6,7 +6,7 @@ import re
 from pydantic import BaseModel, Field
 
 from app.agents.base import BaseAgent
-from app.agents.common import STR, LLMHealthMixin, call_tool, pick_source, schema
+from app.agents.common import ARTIFACT, STR, LLMHealthMixin, call_tool, pick_source, schema
 from app.contracts.agent import AgentResult, ExecutionMetrics
 from app.contracts.enums import FindingsKind, RuntimeType
 from app.core.errors import EAOSError, ErrorCode
@@ -49,7 +49,7 @@ class TextSummarizerAgent(LLMHealthMixin, BaseAgent):
             "Model-generated; quotes are checked verbatim against the document and unverifiable ones are flagged.",
             ["document_summarization", "text_summarization", "key_point_extraction"],
             runtime_type=RuntimeType.LLM, timeout_s=600, permitted_tools=("file_tool",),
-            input_schema=schema(source=STR, focus=STR),
+            input_schema=schema(source=ARTIFACT, focus=STR),
             output_schema=schema(["findings", "summary"], findings={"type": "object"}, summary=STR,
                                  document={"type": "object"}, key_points={"type": "array"}, quotes={"type": "array"},
                                  disclaimer=STR))

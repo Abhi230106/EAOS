@@ -63,6 +63,9 @@ def compile_plan(plan: PlanSpec) -> CompiledPlan:
 # ---------------------------------------------------------------------------
 # Semantic checks against the registry (Stage 7)
 # ---------------------------------------------------------------------------
+ARTIFACT_KEY = "x-eaos-artifact"  # same marker as app.agents.common (the compiler must not import agents)
+
+
 @dataclass(frozen=True)
 class AgentView:
     agent_key: str
@@ -82,6 +85,12 @@ class AgentView:
     def input_fields(self) -> frozenset[str] | None:
         props = (self.input_schema or {}).get("properties")
         return frozenset(props) if isinstance(props, dict) else None
+
+    @property
+    def artifact_inputs(self) -> frozenset[str]:
+        """Inputs that take the name of a run artifact (marked ``x-eaos-artifact`` in the schema, D-31)."""
+        props = (self.input_schema or {}).get("properties") or {}
+        return frozenset(k for k, v in props.items() if isinstance(v, dict) and v.get(ARTIFACT_KEY))
 
 
 def _path_status(schema: dict | None, parts: list[str]) -> str:
@@ -151,8 +160,21 @@ def _literal_problem(name: str, value: object, consumers: list[AgentView]) -> st
     return problems[0] if problems else None
 
 
-def check_plan(plan: PlanSpec, view: CapabilityView) -> list[str]:
-    """Every problem that would stop this plan from running as written (empty list = OK)."""
+def _artifact_problem(value: object, ref: str | None, artifact_names: set[str] | None) -> str | None:
+    available = f" (available: {sorted(artifact_names)})" if artifact_names else ""
+    if ref is not None:
+        return f"pass a file name as a literal value, not another task's output '{ref}'{available}"
+    if artifact_names is None:
+        return None
+    names = value if isinstance(value, list) else [value]
+    missing = [n for n in names if not isinstance(n, str) or n not in artifact_names]
+    return f"{missing} {'was' if len(missing) == 1 else 'were'} not provided{available}" if missing else None
+
+
+def check_plan(plan: PlanSpec, view: CapabilityView, artifact_names: set[str] | None = None) -> list[str]:
+    """Every problem that would stop this plan from running as written (empty list = OK).
+
+    ``artifact_names``: the run's artifacts, when known; inputs that take an artifact name must then name one."""
     issues: list[str] = []
     try:
         compile_plan(plan)
@@ -188,6 +210,11 @@ def check_plan(plan: PlanSpec, view: CapabilityView) -> list[str]:
                 known = sorted({x for f in accepted for x in (f or ())})
                 issues.append(f"task '{task.key}': input '{name}' is not accepted by its agent (accepts {known})")
             ref = getattr(value, "ref", None)
+            if consumers and all(name in c.artifact_inputs for c in consumers):
+                problem = _artifact_problem(value, ref, artifact_names)
+                if problem:
+                    issues.append(f"task '{task.key}': input '{name}' takes the name of a run artifact; {problem}")
+                    continue
             if ref is None:
                 problem = _literal_problem(name, value, consumers)
                 if problem:

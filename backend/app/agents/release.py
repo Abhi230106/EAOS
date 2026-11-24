@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from app.agents.base import BaseAgent
 from app.agents.common import (
-    NUM, OBJ, STANDARD_OUTPUT, STR, STR_LIST, call_tool, done, pick_source, schema, select_artifacts,
+    ARTIFACT, ARTIFACT_LIST, NUM, OBJ, STANDARD_OUTPUT, STR, call_tool, done, pick_source, schema, select_artifacts,
 )
 from app.core.errors import EAOSError, ErrorCode
 
@@ -16,7 +16,7 @@ class ChangeRiskAgent(BaseAgent):
             "files, and risky commits (large, wide, touching hotspots, or changing source without tests).",
             ["change_risk_analysis", "code_churn_analysis", "hotspot_detection"],
             permitted_tools=("delivery_tool",),
-            input_schema=schema(source=STR, large_change_lines=NUM, wide_change_files=NUM),
+            input_schema=schema(source=ARTIFACT, large_change_lines=NUM, wide_change_files=NUM),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):
@@ -41,7 +41,7 @@ class TestReliabilityAgent(BaseAgent):
             "Reads JUnit XML (failures, errors, skips, slowest tests) or a test-history CSV (failure rates and flaky "
             "tests that both passed and failed on the same commit).",
             ["test_analysis", "flaky_test_detection"],
-            permitted_tools=("delivery_tool",), input_schema=schema(source=STR, history_source=STR),
+            permitted_tools=("delivery_tool",), input_schema=schema(source=ARTIFACT, history_source=ARTIFACT),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):
@@ -73,7 +73,7 @@ class DependencyAuditorAgent(BaseAgent):
             "Inventories requirements*.txt / package.json dependencies, flags unpinned ranges and conflicting "
             "declarations, and matches pinned versions against a supplied advisory file (no network lookups).",
             ["dependency_audit", "vulnerability_matching", "supply_chain_security"],
-            permitted_tools=("security_tool",), input_schema=schema(sources=STR_LIST, advisories=STR),
+            permitted_tools=("security_tool",), input_schema=schema(sources=ARTIFACT_LIST, advisories=ARTIFACT),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):
@@ -101,7 +101,7 @@ class SecretScannerAgent(BaseAgent):
             "Scans code, config and logs for leaked credentials (cloud keys, tokens, private keys, JWTs, passwords "
             "in URLs) and high-entropy secret assignments; matches are always masked.",
             ["secret_detection", "credential_leak_scanning"],
-            permitted_tools=("security_tool",), input_schema=schema(sources=STR_LIST),
+            permitted_tools=("security_tool",), input_schema=schema(sources=ARTIFACT_LIST),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):
@@ -125,7 +125,7 @@ class CodeQualityAgent(BaseAgent):
             "Static analysis of Python source via the AST: cyclomatic complexity, function length, parameters and "
             "nesting per function; flags bare except, mutable defaults, eval/exec and missing docstrings.",
             ["static_analysis", "code_complexity_analysis", "code_review_assist"],
-            permitted_tools=("security_tool",), input_schema=schema(sources=STR_LIST, max_complexity=NUM),
+            permitted_tools=("security_tool",), input_schema=schema(sources=ARTIFACT_LIST, max_complexity=NUM),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):
@@ -150,7 +150,7 @@ class APIContractGuardianAgent(BaseAgent):
             "Diffs two OpenAPI 3 documents (base vs head) and classifies breaking and additive changes; derives the "
             "required semantic-version bump and checks it against the declared version.",
             ["api_contract_diff", "breaking_change_detection"],
-            permitted_tools=("security_tool",), input_schema=schema(base=STR, head=STR),
+            permitted_tools=("security_tool",), input_schema=schema(base=ARTIFACT, head=ARTIFACT),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):

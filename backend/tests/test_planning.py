@@ -218,6 +218,31 @@ def test_a_referenced_output_must_have_a_type_the_input_accepts():
     assert check_plan(plan("c.artifact"), view) == []
 
 
+def test_file_name_inputs_accept_only_supplied_artifact_names():
+    """Evaluation finding (D-31): a task's text summary wired into a file-name input; both are strings."""
+    from app.agents.common import ARTIFACT, ARTIFACT_LIST
+    view = CapabilityView((
+        AgentView("cost", "Costs.", frozenset({"cost"}), True,
+                  output_schema={"type": "object", "properties": {"summary": {"type": "string"}}}),
+        AgentView("cap", "Capacity.", frozenset({"capacity"}), True,
+                  input_schema={"type": "object", "properties": {"source": ARTIFACT, "sources": ARTIFACT_LIST}}),
+    ))
+    assert view.agents[1].artifact_inputs == {"source", "sources"}
+    def plan(inputs):
+        return PlanSpec(objective="o", planner="manual", tasks=[
+            {"key": "c", "title": "c", "required_capabilities": ["cost"]},
+            {"key": "f", "title": "f", "required_capabilities": ["capacity"], "depends_on": ["c"], "inputs": inputs}])
+    names = {"billing.csv", "utilization.csv"}
+    wired = check_plan(plan({"source": {"ref": "c.summary"}}), view, names)
+    assert len(wired) == 1 and "not another task's output 'c.summary'" in wired[0]
+    missing = check_plan(plan({"sources": ["utilization.csv", "usage.csv"]}), view, names)
+    assert len(missing) == 1 and "['usage.csv'] was not provided" in missing[0]
+    assert check_plan(plan({"source": "utilization.csv", "sources": ["billing.csv"]}), view, names) == []
+    assert check_plan(plan({"source": "anything.csv"}), view) == []  # names unknown: not checked
+    prompt = build_messages("o", None, view, {"utilization.csv": "x"})[1]["content"]
+    assert "File-name inputs: ['source', 'sources']" in prompt
+
+
 def test_literal_inputs_are_checked_against_the_agent_input_schema():
     view = CapabilityView((AgentView("reviewer", "Reviews access.", frozenset({"access_review"}), True,
                                      input_schema={"type": "object", "properties": {

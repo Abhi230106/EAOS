@@ -6,7 +6,7 @@ from typing import Any
 
 from app.agents.base import BaseAgent
 from app.agents.common import (
-    ARR, NUM, OBJ, STANDARD_OUTPUT, STR, LLMHealthMixin, call_tool, done, llm_metrics, pick_source, schema,
+    ARR, ARTIFACT, NUM, OBJ, STANDARD_OUTPUT, STR, LLMHealthMixin, call_tool, done, llm_metrics, pick_source, schema,
 )
 from app.agents.incident import unverified_numbers
 from app.contracts.enums import FindingsKind, RuntimeType
@@ -20,7 +20,7 @@ class LogIntelligenceAgent(BaseAgent):
             "Parses application logs (ISO-timestamped or JSON lines), mines message templates by masking variable "
             "tokens, ranks error templates and detects error bursts (minutes above mean + 3 sigma).",
             ["log_parsing", "log_pattern_mining", "error_analysis"],
-            permitted_tools=("sre_tool",), input_schema=schema(source=STR), output_schema=STANDARD_OUTPUT)
+            permitted_tools=("sre_tool",), input_schema=schema(source=ARTIFACT), output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):
         name, text = pick_source(ctx, "app.log", ["*.log"])
@@ -46,7 +46,7 @@ class SLOAnalystAgent(BaseAgent):
             "burn rates (Google SRE Workbook alert thresholds) from request metrics.",
             ["slo_compliance", "error_budget_analysis", "burn_rate_alerting"],
             permitted_tools=("sre_tool",),
-            input_schema=schema(source=STR, availability_target=NUM, latency_target_ms=NUM),
+            input_schema=schema(source=ARTIFACT, availability_target=NUM, latency_target_ms=NUM),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):
@@ -75,7 +75,7 @@ class ChangeCorrelationAgent(BaseAgent):
             "onset (onsets from SLO breaches and/or log error bursts). Correlation, not proof.",
             ["root_cause_analysis", "change_correlation"],
             permitted_tools=("sre_tool",),
-            input_schema=schema(source=STR, log_findings=OBJ, slo_findings=OBJ, incidents=ARR, dependencies=OBJ,
+            input_schema=schema(source=ARTIFACT, log_findings=OBJ, slo_findings=OBJ, incidents=ARR, dependencies=OBJ,
                                 lookback_min=NUM),
             output_schema=STANDARD_OUTPUT)
 
