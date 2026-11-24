@@ -1,0 +1,5585 @@
+{
+ "started_at": "2026-11-24T21:06:08.451327+00:00",
+ "environment": {
+  "git_commit": "e8a39ee",
+  "git_dirty": false,
+  "client_python": "3.12.10",
+  "client_os": "Windows-11-10.0.26200-SP0",
+  "api_settings": {
+   "environment": "production",
+   "database": {
+    "reachable": true,
+    "revision": "fb877a79ba24"
+   },
+   "selection": {
+    "weights": {
+     "capability": 0.4,
+     "reliability": 0.25,
+     "availability": 0.15,
+     "performance": 0.2
+    },
+    "history_window": 50,
+    "prior": {
+     "alpha": 2.0,
+     "beta": 2.0
+    }
+   },
+   "llm": {
+    "default_provider": "ollama",
+    "timeout_s": 120.0,
+    "max_attempts": 3,
+    "ollama": {
+     "base_url": "http://host.docker.internal:11434",
+     "model": "qwen2.5:7b"
+    },
+    "cloud": {
+     "configured": false,
+     "base_url": "https://api.openai.com/v1",
+     "model": ""
+    }
+   },
+   "telemetry": {
+    "otel_exporter": "none",
+    "log_format": "json",
+    "log_level": "INFO"
+   },
+   "cors_origins": [
+    "http://localhost:8080"
+   ],
+   "source": "environment variables / backend/.env (read-only here)"
+  },
+  "llm_health": {
+   "default_provider": "ollama",
+   "providers": {
+    "ollama": {
+     "configured": true,
+     "ok": true,
+     "models": [
+      "llama3:latest",
+      "qwen2.5-coder:7b",
+      "qwen2.5:7b"
+     ],
+     "default_model": "qwen2.5:7b",
+     "default_model_available": true
+    },
+    "cloud": {
+     "configured": false,
+     "ok": false,
+     "reason": "LLM_CLOUD_API_KEY is not set (local-only mode)"
+    }
+   }
+  },
+  "agents": [
+   "agent-access-reviewer",
+   "agent-anomaly-detector",
+   "agent-api-guardian",
+   "agent-capacity-planner",
+   "agent-change-correlator",
+   "agent-change-risk",
+   "agent-code-quality",
+   "agent-data-analyst",
+   "agent-data-quality",
+   "agent-dependency-auditor",
+   "agent-dora-metrics",
+   "agent-finops",
+   "agent-log-intelligence",
+   "agent-postmortem-writer",
+   "agent-release-gatekeeper",
+   "agent-reporter",
+   "agent-researcher",
+   "agent-risk-analyst",
+   "agent-secret-scanner",
+   "agent-slo-analyst",
+   "agent-statistical-analyst",
+   "agent-test-reliability",
+   "agent-text-summarizer",
+   "agent-verifier"
+  ]
+ },
+ "config": {
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "planner_repeats": 2,
+  "llm": true,
+  "skipped": [],
+  "bundles": "all"
+ },
+ "detection": [
+  {
+   "seed": 0,
+   "bundle": "access_review",
+   "run_id": "861f96c0-9121-4a2d-8de2-ea710df0feeb",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0396,
+   "timing": {
+    "wall_s": 0.0413,
+    "task_sum_s": 0.0088,
+    "concurrency": 0.214,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "access.dormant",
+     "description": "dormant: dave",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['dave']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.never",
+     "description": "never logged in: frank",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['frank']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.mfa",
+     "description": "privileged without MFA: carol",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['carol']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.sod",
+     "description": "SoD conflicts: bob, grace",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['bob', 'grace']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.terminated",
+     "description": "terminated but active: erin",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['erin']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.service",
+     "description": "privileged service account: svc-ci",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['svc-ci']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 0,
+   "bundle": "cloud_cost_capacity",
+   "run_id": "715f568d-b55f-4c96-9736-a37f75341e8b",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0455,
+   "timing": {
+    "wall_s": 0.0503,
+    "task_sum_s": 0.0279,
+    "concurrency": 0.555,
+    "tasks": 2
+   },
+   "checks": [
+    {
+     "id": "cost.anomaly",
+     "description": "spike on 2026-10-12 driven by data-warehouse",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['2026-10-12']; driver data-warehouse",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "cost.growth",
+     "description": "compute is the largest period-over-period increase",
+     "kind": "computed",
+     "passed": true,
+     "observed": "largest change compute 42.2% (fleet +45%, diluted by the idle GPU)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "cost.idle",
+     "description": "idle untagged i-orphan-gpu at $96/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['i-orphan-gpu']; 96.00 USD/day",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.at_risk",
+     "description": "only db-primary-disk reaches 85% within 30 days",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['db-primary-disk']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.days",
+     "description": "db-primary-disk reaches 85% in roughly 10 days",
+     "kind": "computed",
+     "passed": true,
+     "observed": "11.4 days to 85% (generator: ~11)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 0,
+   "bundle": "delivery_performance",
+   "run_id": "42d8a96b-360d-4716-be79-03907d9288ef",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0472,
+   "timing": {
+    "wall_s": 0.039,
+    "task_sum_s": 0.0093,
+    "concurrency": 0.239,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "dora.worst_service",
+     "description": "checkout-web change failure rate ~35-40%, others <= 20%",
+     "kind": "computed",
+     "passed": true,
+     "observed": "change failure rates {'search-api': 0.0952, 'checkout-web': 0.3, 'payments-api': 0.1316}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.frequency",
+     "description": "about 2.4 deploys/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "2.355 deploys/day (generator mean 2.45)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.restore",
+     "description": "median restore time within 25-240 min",
+     "kind": "computed",
+     "passed": true,
+     "observed": "median time to restore 2.167 h (planted 25-240 min)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.reference",
+     "description": "per-service change failure rates equal a recomputation from the CSV",
+     "kind": "computed",
+     "passed": true,
+     "observed": "recomputed {'payments-api': 0.1316, 'search-api': 0.0952, 'checkout-web': 0.3}; agent {'search-api': 0.0952, 'checkout-web': 0.3, 'payments-api': 0.1316}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 0,
+   "bundle": "design_doc_summary",
+   "run_id": "c8254a51-3923-458f-9d33-fd46e9b2240b",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0445,
+   "timing": {
+    "wall_s": 6.2798,
+    "task_sum_s": 6.2418,
+    "concurrency": 0.994,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "summary.fact_coverage",
+     "description": "share of the 7 key facts stated in the summary",
+     "kind": "model",
+     "passed": null,
+     "observed": "2/7 key facts: at most 4 attempts, 30-day grace period",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.2857142857142857
+    },
+    {
+     "id": "summary.unsupported_numbers",
+     "description": "numbers in the summary absent from the document",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 of 2 number(s) not in the document",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    },
+    {
+     "id": "summary.quotes_verified",
+     "description": "share of quoted sentences found verbatim",
+     "kind": "model",
+     "passed": null,
+     "observed": "4/4 quotes found verbatim",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 1.0
+    }
+   ]
+  },
+  {
+   "seed": 0,
+   "bundle": "production_incident",
+   "run_id": "823e57dc-6dfa-480d-9141-4ece22a034b5",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0504,
+   "timing": {
+    "wall_s": 3.5678,
+    "task_sum_s": 3.4746,
+    "concurrency": 0.974,
+    "tasks": 4
+   },
+   "checks": [
+    {
+     "id": "logs.burst_service",
+     "description": "error bursts found only in payments-api",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "logs.burst_window",
+     "description": "payments-api burst located at ~10:42-10:50",
+     "kind": "computed",
+     "passed": true,
+     "observed": "10:42-10:50",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "slo.breached",
+     "description": "only payments-api breaches its SLO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "slo.onset",
+     "description": "payments-api incident onset at ~10:40",
+     "kind": "computed",
+     "passed": true,
+     "observed": "onset 2026-11-20T10:40:00Z",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "changes.top_cause",
+     "description": "deploy D-1043 ranked top candidate cause",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top candidates {'payments-api': 'D-1043'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.cause",
+     "description": "postmortem names D-1043 and the breached service",
+     "kind": "computed",
+     "passed": true,
+     "observed": "causes ['D-1043'], breached ['payments-api']",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.unverified_numbers",
+     "description": "numbers in the postmortem narrative absent from the evidence",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 number(s) in the narrative not found in the computed evidence",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    }
+   ]
+  },
+  {
+   "seed": 0,
+   "bundle": "release_readiness",
+   "run_id": "e1f523b1-f0cd-432c-bae9-87cedc510325",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0317,
+   "timing": {
+    "wall_s": 0.1783,
+    "task_sum_s": 0.1131,
+    "concurrency": 0.634,
+    "tasks": 7
+   },
+   "checks": [
+    {
+     "id": "tests.failing",
+     "description": "the 2 failing tests",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['test_currency_rounding', 'test_refund_idempotency']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "tests.flaky",
+     "description": "the flaky test",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['test_retry_backoff']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.vulnerable",
+     "description": "the 2 vulnerable pinned packages",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['pyyaml==5.3.1', 'requests==2.25.0']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.severity",
+     "description": "requests HIGH, pyyaml CRITICAL",
+     "kind": "computed",
+     "passed": true,
+     "observed": "severities {'requests': 'HIGH', 'pyyaml': 'CRITICAL'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "deps.unverifiable",
+     "description": "unpinned lodash reported as unverifiable",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['lodash']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "secrets.found",
+     "description": "the 3 secrets in config.py, nothing else",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['config.py:aws_access_key_id', 'config.py:high_entropy_assignment', 'config.py:password_in_url']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "code.issues",
+     "description": "eval, bare except, mutable defaults, charge() complexity > 10",
+     "kind": "computed",
+     "passed": true,
+     "observed": "rules ['bare_except', 'high_complexity', 'missing_docstring', 'mutable_default_argument', 'use_of_eval']; most complex charge.py:charge (15)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "api.breaking",
+     "description": "the 3 breaking API changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['operation_removed', 'request_field_became_required', 'response_field_removed']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "api.version",
+     "description": "minor bump declared where a major bump is required",
+     "kind": "computed",
+     "passed": true,
+     "observed": "declared minor, required major, ok=False",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.hotspot",
+     "description": "payments/charge.py is the top hotspot",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top hotspot payments/charge.py",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.refactor",
+     "description": "exactly one wide commit without test changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "1 wide commit(s) without test changes",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "gate.blockers",
+     "description": "gate blocks on tests, vulnerabilities, secrets and API",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['API changes versioned correctly', 'no critical/high vulnerabilities', 'no failing tests', 'no secrets in code']",
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "gate.decision",
+     "description": "decision is NO-GO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "decision NO-GO",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "bundle": "access_review",
+   "run_id": "2769daa0-4193-49c8-988f-b5c23a226e57",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0333,
+   "timing": {
+    "wall_s": 0.0373,
+    "task_sum_s": 0.0088,
+    "concurrency": 0.236,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "access.dormant",
+     "description": "dormant: dave",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['dave']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.never",
+     "description": "never logged in: frank",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['frank']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.mfa",
+     "description": "privileged without MFA: carol",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['carol']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.sod",
+     "description": "SoD conflicts: bob, grace",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['bob', 'grace']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.terminated",
+     "description": "terminated but active: erin",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['erin']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.service",
+     "description": "privileged service account: svc-ci",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['svc-ci']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "bundle": "cloud_cost_capacity",
+   "run_id": "533dde21-ed50-4b81-993a-7f44180efbc5",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0445,
+   "timing": {
+    "wall_s": 0.0535,
+    "task_sum_s": 0.0282,
+    "concurrency": 0.528,
+    "tasks": 2
+   },
+   "checks": [
+    {
+     "id": "cost.anomaly",
+     "description": "spike on 2026-10-12 driven by data-warehouse",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['2026-10-12']; driver data-warehouse",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "cost.growth",
+     "description": "compute is the largest period-over-period increase",
+     "kind": "computed",
+     "passed": true,
+     "observed": "largest change compute 40.4% (fleet +45%, diluted by the idle GPU)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "cost.idle",
+     "description": "idle untagged i-orphan-gpu at $96/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['i-orphan-gpu']; 96.00 USD/day",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.at_risk",
+     "description": "only db-primary-disk reaches 85% within 30 days",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['db-primary-disk']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.days",
+     "description": "db-primary-disk reaches 85% in roughly 10 days",
+     "kind": "computed",
+     "passed": true,
+     "observed": "9.9 days to 85% (generator: ~11)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "bundle": "delivery_performance",
+   "run_id": "31a9cb57-64a0-4eb7-ad4f-c674bad73f15",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0311,
+   "timing": {
+    "wall_s": 0.0468,
+    "task_sum_s": 0.0097,
+    "concurrency": 0.206,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "dora.worst_service",
+     "description": "checkout-web change failure rate ~35-40%, others <= 20%",
+     "kind": "computed",
+     "passed": false,
+     "observed": "change failure rates {'search-api': 0.1084, 'checkout-web': 0.1818, 'payments-api': 0.0541}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.frequency",
+     "description": "about 2.4 deploys/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "2.188 deploys/day (generator mean 2.45)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.restore",
+     "description": "median restore time within 25-240 min",
+     "kind": "computed",
+     "passed": true,
+     "observed": "median time to restore 1.967 h (planted 25-240 min)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.reference",
+     "description": "per-service change failure rates equal a recomputation from the CSV",
+     "kind": "computed",
+     "passed": true,
+     "observed": "recomputed {'payments-api': 0.0541, 'search-api': 0.1084, 'checkout-web': 0.1818}; agent {'search-api': 0.1084, 'checkout-web': 0.1818, 'payments-api': 0.0541}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "bundle": "design_doc_summary",
+   "run_id": "672586db-bfdd-4645-b5e6-8c0e8617ed19",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0336,
+   "timing": {
+    "wall_s": 5.9255,
+    "task_sum_s": 5.8891,
+    "concurrency": 0.994,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "summary.fact_coverage",
+     "description": "share of the 7 key facts stated in the summary",
+     "kind": "model",
+     "passed": null,
+     "observed": "1/7 key facts: keys kept 24 hours",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.14285714285714285
+    },
+    {
+     "id": "summary.unsupported_numbers",
+     "description": "numbers in the summary absent from the document",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 of 2 number(s) not in the document",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    },
+    {
+     "id": "summary.quotes_verified",
+     "description": "share of quoted sentences found verbatim",
+     "kind": "model",
+     "passed": null,
+     "observed": "4/4 quotes found verbatim",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 1.0
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "bundle": "production_incident",
+   "run_id": "7f428cbe-e460-47ad-8455-01f644750dbc",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0428,
+   "timing": {
+    "wall_s": 5.7957,
+    "task_sum_s": 5.727,
+    "concurrency": 0.988,
+    "tasks": 4
+   },
+   "checks": [
+    {
+     "id": "logs.burst_service",
+     "description": "error bursts found only in payments-api",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "logs.burst_window",
+     "description": "payments-api burst located at ~10:42-10:50",
+     "kind": "computed",
+     "passed": true,
+     "observed": "10:42-10:50",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "slo.breached",
+     "description": "only payments-api breaches its SLO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "slo.onset",
+     "description": "payments-api incident onset at ~10:40",
+     "kind": "computed",
+     "passed": true,
+     "observed": "onset 2026-11-20T10:40:00Z",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "changes.top_cause",
+     "description": "deploy D-1043 ranked top candidate cause",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top candidates {'payments-api': 'D-1043'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.cause",
+     "description": "postmortem names D-1043 and the breached service",
+     "kind": "computed",
+     "passed": true,
+     "observed": "causes ['D-1043'], breached ['payments-api']",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.unverified_numbers",
+     "description": "numbers in the postmortem narrative absent from the evidence",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 number(s) in the narrative not found in the computed evidence",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "bundle": "release_readiness",
+   "run_id": "a82f8b75-3d2c-4fa0-bb17-dd25cb67fd85",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0476,
+   "timing": {
+    "wall_s": 0.1835,
+    "task_sum_s": 0.1153,
+    "concurrency": 0.628,
+    "tasks": 7
+   },
+   "checks": [
+    {
+     "id": "tests.failing",
+     "description": "the 2 failing tests",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['test_currency_rounding', 'test_refund_idempotency']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "tests.flaky",
+     "description": "the flaky test",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['test_retry_backoff']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.vulnerable",
+     "description": "the 2 vulnerable pinned packages",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['pyyaml==5.3.1', 'requests==2.25.0']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.severity",
+     "description": "requests HIGH, pyyaml CRITICAL",
+     "kind": "computed",
+     "passed": true,
+     "observed": "severities {'requests': 'HIGH', 'pyyaml': 'CRITICAL'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "deps.unverifiable",
+     "description": "unpinned lodash reported as unverifiable",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['lodash']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "secrets.found",
+     "description": "the 3 secrets in config.py, nothing else",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['config.py:aws_access_key_id', 'config.py:high_entropy_assignment', 'config.py:password_in_url']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "code.issues",
+     "description": "eval, bare except, mutable defaults, charge() complexity > 10",
+     "kind": "computed",
+     "passed": true,
+     "observed": "rules ['bare_except', 'high_complexity', 'missing_docstring', 'mutable_default_argument', 'use_of_eval']; most complex charge.py:charge (15)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "api.breaking",
+     "description": "the 3 breaking API changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['operation_removed', 'request_field_became_required', 'response_field_removed']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "api.version",
+     "description": "minor bump declared where a major bump is required",
+     "kind": "computed",
+     "passed": true,
+     "observed": "declared minor, required major, ok=False",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.hotspot",
+     "description": "payments/charge.py is the top hotspot",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top hotspot payments/charge.py",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.refactor",
+     "description": "exactly one wide commit without test changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "1 wide commit(s) without test changes",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "gate.blockers",
+     "description": "gate blocks on tests, vulnerabilities, secrets and API",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['API changes versioned correctly', 'no critical/high vulnerabilities', 'no failing tests', 'no secrets in code']",
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "gate.decision",
+     "description": "decision is NO-GO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "decision NO-GO",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "bundle": "access_review",
+   "run_id": "5fc1db24-385e-4c7b-846c-0247be6e864f",
+   "state": "SUCCEEDED",
+   "submit_s": 0.032,
+   "timing": {
+    "wall_s": 0.0362,
+    "task_sum_s": 0.0088,
+    "concurrency": 0.242,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "access.dormant",
+     "description": "dormant: dave",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['dave']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.never",
+     "description": "never logged in: frank",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['frank']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.mfa",
+     "description": "privileged without MFA: carol",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['carol']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.sod",
+     "description": "SoD conflicts: bob, grace",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['bob', 'grace']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.terminated",
+     "description": "terminated but active: erin",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['erin']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.service",
+     "description": "privileged service account: svc-ci",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['svc-ci']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "bundle": "cloud_cost_capacity",
+   "run_id": "7f7a4616-c255-4c18-920f-844eeaf71c13",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0466,
+   "timing": {
+    "wall_s": 0.0485,
+    "task_sum_s": 0.0241,
+    "concurrency": 0.496,
+    "tasks": 2
+   },
+   "checks": [
+    {
+     "id": "cost.anomaly",
+     "description": "spike on 2026-10-12 driven by data-warehouse",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['2026-10-12']; driver data-warehouse",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "cost.growth",
+     "description": "compute is the largest period-over-period increase",
+     "kind": "computed",
+     "passed": true,
+     "observed": "largest change compute 39.7% (fleet +45%, diluted by the idle GPU)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "cost.idle",
+     "description": "idle untagged i-orphan-gpu at $96/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['i-orphan-gpu']; 96.00 USD/day",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.at_risk",
+     "description": "only db-primary-disk reaches 85% within 30 days",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['db-primary-disk']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.days",
+     "description": "db-primary-disk reaches 85% in roughly 10 days",
+     "kind": "computed",
+     "passed": true,
+     "observed": "10.1 days to 85% (generator: ~11)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "bundle": "delivery_performance",
+   "run_id": "b64f57fe-3b36-4c5f-b43e-0c59cfcb65c1",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0223,
+   "timing": {
+    "wall_s": 0.0473,
+    "task_sum_s": 0.0076,
+    "concurrency": 0.161,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "dora.worst_service",
+     "description": "checkout-web change failure rate ~35-40%, others <= 20%",
+     "kind": "computed",
+     "passed": true,
+     "observed": "change failure rates {'search-api': 0.1163, 'checkout-web': 0.52, 'payments-api': 0.1053}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.frequency",
+     "description": "about 2.4 deploys/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "2.335 deploys/day (generator mean 2.45)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.restore",
+     "description": "median restore time within 25-240 min",
+     "kind": "computed",
+     "passed": true,
+     "observed": "median time to restore 2.25 h (planted 25-240 min)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.reference",
+     "description": "per-service change failure rates equal a recomputation from the CSV",
+     "kind": "computed",
+     "passed": true,
+     "observed": "recomputed {'payments-api': 0.1053, 'search-api': 0.1163, 'checkout-web': 0.52}; agent {'search-api': 0.1163, 'checkout-web': 0.52, 'payments-api': 0.1053}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "bundle": "design_doc_summary",
+   "run_id": "56e32413-d00f-4d32-9246-d4e19628deb9",
+   "state": "SUCCEEDED",
+   "submit_s": 0.024,
+   "timing": {
+    "wall_s": 5.9729,
+    "task_sum_s": 5.9419,
+    "concurrency": 0.995,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "summary.fact_coverage",
+     "description": "share of the 7 key facts stated in the summary",
+     "kind": "model",
+     "passed": null,
+     "observed": "5/7 key facts: backoff starts at 200 ms, backoff capped at 5 s, at most 4 attempts, 30-day grace period, 3 rollout phases",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.7142857142857143
+    },
+    {
+     "id": "summary.unsupported_numbers",
+     "description": "numbers in the summary absent from the document",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 of 4 number(s) not in the document",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    },
+    {
+     "id": "summary.quotes_verified",
+     "description": "share of quoted sentences found verbatim",
+     "kind": "model",
+     "passed": null,
+     "observed": "4/4 quotes found verbatim",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 1.0
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "bundle": "production_incident",
+   "run_id": "775ddb38-b075-43ab-aebc-4a086b68a14b",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0507,
+   "timing": {
+    "wall_s": 3.7991,
+    "task_sum_s": 3.7284,
+    "concurrency": 0.981,
+    "tasks": 4
+   },
+   "checks": [
+    {
+     "id": "logs.burst_service",
+     "description": "error bursts found only in payments-api",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "logs.burst_window",
+     "description": "payments-api burst located at ~10:42-10:50",
+     "kind": "computed",
+     "passed": true,
+     "observed": "10:42-10:50",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "slo.breached",
+     "description": "only payments-api breaches its SLO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "slo.onset",
+     "description": "payments-api incident onset at ~10:40",
+     "kind": "computed",
+     "passed": true,
+     "observed": "onset 2026-11-20T10:40:00Z",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "changes.top_cause",
+     "description": "deploy D-1043 ranked top candidate cause",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top candidates {'payments-api': 'D-1043'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.cause",
+     "description": "postmortem names D-1043 and the breached service",
+     "kind": "computed",
+     "passed": true,
+     "observed": "causes ['D-1043'], breached ['payments-api']",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.unverified_numbers",
+     "description": "numbers in the postmortem narrative absent from the evidence",
+     "kind": "model",
+     "passed": null,
+     "observed": "1 number(s) in the narrative not found in the computed evidence",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 1.0
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "bundle": "release_readiness",
+   "run_id": "ec6321c8-ff52-495d-b8ba-1e0c73e95d83",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0516,
+   "timing": {
+    "wall_s": 0.1654,
+    "task_sum_s": 0.1027,
+    "concurrency": 0.621,
+    "tasks": 7
+   },
+   "checks": [
+    {
+     "id": "tests.failing",
+     "description": "the 2 failing tests",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['test_currency_rounding', 'test_refund_idempotency']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "tests.flaky",
+     "description": "the flaky test",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['test_retry_backoff']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.vulnerable",
+     "description": "the 2 vulnerable pinned packages",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['pyyaml==5.3.1', 'requests==2.25.0']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.severity",
+     "description": "requests HIGH, pyyaml CRITICAL",
+     "kind": "computed",
+     "passed": true,
+     "observed": "severities {'requests': 'HIGH', 'pyyaml': 'CRITICAL'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "deps.unverifiable",
+     "description": "unpinned lodash reported as unverifiable",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['lodash']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "secrets.found",
+     "description": "the 3 secrets in config.py, nothing else",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['config.py:aws_access_key_id', 'config.py:high_entropy_assignment', 'config.py:password_in_url']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "code.issues",
+     "description": "eval, bare except, mutable defaults, charge() complexity > 10",
+     "kind": "computed",
+     "passed": true,
+     "observed": "rules ['bare_except', 'high_complexity', 'missing_docstring', 'mutable_default_argument', 'use_of_eval']; most complex charge.py:charge (15)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "api.breaking",
+     "description": "the 3 breaking API changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['operation_removed', 'request_field_became_required', 'response_field_removed']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "api.version",
+     "description": "minor bump declared where a major bump is required",
+     "kind": "computed",
+     "passed": true,
+     "observed": "declared minor, required major, ok=False",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.hotspot",
+     "description": "payments/charge.py is the top hotspot",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top hotspot payments/charge.py",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.refactor",
+     "description": "exactly one wide commit without test changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "1 wide commit(s) without test changes",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "gate.blockers",
+     "description": "gate blocks on tests, vulnerabilities, secrets and API",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['API changes versioned correctly', 'no critical/high vulnerabilities', 'no failing tests', 'no secrets in code']",
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "gate.decision",
+     "description": "decision is NO-GO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "decision NO-GO",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "bundle": "access_review",
+   "run_id": "79498f07-0136-4074-aab1-745022a1dbe0",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0313,
+   "timing": {
+    "wall_s": 0.0352,
+    "task_sum_s": 0.0094,
+    "concurrency": 0.266,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "access.dormant",
+     "description": "dormant: dave",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['dave']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.never",
+     "description": "never logged in: frank",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['frank']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.mfa",
+     "description": "privileged without MFA: carol",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['carol']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.sod",
+     "description": "SoD conflicts: bob, grace",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['bob', 'grace']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.terminated",
+     "description": "terminated but active: erin",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['erin']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.service",
+     "description": "privileged service account: svc-ci",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['svc-ci']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "bundle": "cloud_cost_capacity",
+   "run_id": "f5b9e37d-4dba-45dd-959e-c64f64a5ab30",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0248,
+   "timing": {
+    "wall_s": 0.0557,
+    "task_sum_s": 0.0224,
+    "concurrency": 0.402,
+    "tasks": 2
+   },
+   "checks": [
+    {
+     "id": "cost.anomaly",
+     "description": "spike on 2026-10-12 driven by data-warehouse",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['2026-10-12']; driver data-warehouse",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "cost.growth",
+     "description": "compute is the largest period-over-period increase",
+     "kind": "computed",
+     "passed": true,
+     "observed": "largest change compute 40.4% (fleet +45%, diluted by the idle GPU)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "cost.idle",
+     "description": "idle untagged i-orphan-gpu at $96/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['i-orphan-gpu']; 96.00 USD/day",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.at_risk",
+     "description": "only db-primary-disk reaches 85% within 30 days",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['db-primary-disk']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.days",
+     "description": "db-primary-disk reaches 85% in roughly 10 days",
+     "kind": "computed",
+     "passed": true,
+     "observed": "10.6 days to 85% (generator: ~11)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "bundle": "delivery_performance",
+   "run_id": "61731368-88fb-4751-acf9-8322ddbbda75",
+   "state": "SUCCEEDED",
+   "submit_s": 0.045,
+   "timing": {
+    "wall_s": 0.0406,
+    "task_sum_s": 0.0102,
+    "concurrency": 0.251,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "dora.worst_service",
+     "description": "checkout-web change failure rate ~35-40%, others <= 20%",
+     "kind": "computed",
+     "passed": false,
+     "observed": "change failure rates {'search-api': 0.0641, 'checkout-web': 0.5714, 'payments-api': 0.1667}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.frequency",
+     "description": "about 2.4 deploys/day",
+     "kind": "computed",
+     "passed": false,
+     "observed": "2.098 deploys/day (generator mean 2.45)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.restore",
+     "description": "median restore time within 25-240 min",
+     "kind": "computed",
+     "passed": true,
+     "observed": "median time to restore 2.467 h (planted 25-240 min)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.reference",
+     "description": "per-service change failure rates equal a recomputation from the CSV",
+     "kind": "computed",
+     "passed": true,
+     "observed": "recomputed {'payments-api': 0.1667, 'search-api': 0.0641, 'checkout-web': 0.5714}; agent {'search-api': 0.0641, 'checkout-web': 0.5714, 'payments-api': 0.1667}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "bundle": "design_doc_summary",
+   "run_id": "000a9a5a-f330-4bdc-8e4b-96a215553d47",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0469,
+   "timing": {
+    "wall_s": 6.6433,
+    "task_sum_s": 6.6076,
+    "concurrency": 0.995,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "summary.fact_coverage",
+     "description": "share of the 7 key facts stated in the summary",
+     "kind": "model",
+     "passed": null,
+     "observed": "1/7 key facts: 3 rollout phases",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.14285714285714285
+    },
+    {
+     "id": "summary.unsupported_numbers",
+     "description": "numbers in the summary absent from the document",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 of 1 number(s) not in the document",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    },
+    {
+     "id": "summary.quotes_verified",
+     "description": "share of quoted sentences found verbatim",
+     "kind": "model",
+     "passed": null,
+     "observed": "4/4 quotes found verbatim",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 1.0
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "bundle": "production_incident",
+   "run_id": "9bc4faa0-d5bd-4d6f-ad2d-099dc2283363",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0339,
+   "timing": {
+    "wall_s": 5.4182,
+    "task_sum_s": 5.3332,
+    "concurrency": 0.984,
+    "tasks": 4
+   },
+   "checks": [
+    {
+     "id": "logs.burst_service",
+     "description": "error bursts found only in payments-api",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "logs.burst_window",
+     "description": "payments-api burst located at ~10:42-10:50",
+     "kind": "computed",
+     "passed": true,
+     "observed": "10:42-10:50",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "slo.breached",
+     "description": "only payments-api breaches its SLO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "slo.onset",
+     "description": "payments-api incident onset at ~10:40",
+     "kind": "computed",
+     "passed": true,
+     "observed": "onset 2026-11-20T10:40:00Z",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "changes.top_cause",
+     "description": "deploy D-1043 ranked top candidate cause",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top candidates {'payments-api': 'D-1043'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.cause",
+     "description": "postmortem names D-1043 and the breached service",
+     "kind": "computed",
+     "passed": true,
+     "observed": "causes ['D-1043'], breached ['payments-api']",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.unverified_numbers",
+     "description": "numbers in the postmortem narrative absent from the evidence",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 number(s) in the narrative not found in the computed evidence",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "bundle": "release_readiness",
+   "run_id": "b004594d-c8cd-4ba4-885f-c4bcd041df8f",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0469,
+   "timing": {
+    "wall_s": 0.169,
+    "task_sum_s": 0.1102,
+    "concurrency": 0.652,
+    "tasks": 7
+   },
+   "checks": [
+    {
+     "id": "tests.failing",
+     "description": "the 2 failing tests",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['test_currency_rounding', 'test_refund_idempotency']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "tests.flaky",
+     "description": "the flaky test",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['test_retry_backoff']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.vulnerable",
+     "description": "the 2 vulnerable pinned packages",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['pyyaml==5.3.1', 'requests==2.25.0']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.severity",
+     "description": "requests HIGH, pyyaml CRITICAL",
+     "kind": "computed",
+     "passed": true,
+     "observed": "severities {'requests': 'HIGH', 'pyyaml': 'CRITICAL'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "deps.unverifiable",
+     "description": "unpinned lodash reported as unverifiable",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['lodash']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "secrets.found",
+     "description": "the 3 secrets in config.py, nothing else",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['config.py:aws_access_key_id', 'config.py:high_entropy_assignment', 'config.py:password_in_url']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "code.issues",
+     "description": "eval, bare except, mutable defaults, charge() complexity > 10",
+     "kind": "computed",
+     "passed": true,
+     "observed": "rules ['bare_except', 'high_complexity', 'missing_docstring', 'mutable_default_argument', 'use_of_eval']; most complex charge.py:charge (15)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "api.breaking",
+     "description": "the 3 breaking API changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['operation_removed', 'request_field_became_required', 'response_field_removed']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "api.version",
+     "description": "minor bump declared where a major bump is required",
+     "kind": "computed",
+     "passed": true,
+     "observed": "declared minor, required major, ok=False",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.hotspot",
+     "description": "payments/charge.py is the top hotspot",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top hotspot payments/charge.py",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.refactor",
+     "description": "exactly one wide commit without test changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "1 wide commit(s) without test changes",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "gate.blockers",
+     "description": "gate blocks on tests, vulnerabilities, secrets and API",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['API changes versioned correctly', 'no critical/high vulnerabilities', 'no failing tests', 'no secrets in code']",
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "gate.decision",
+     "description": "decision is NO-GO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "decision NO-GO",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 4,
+   "bundle": "access_review",
+   "run_id": "42e62d4e-e8fe-47e2-8538-0f756be89b9c",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0181,
+   "timing": {
+    "wall_s": 0.0351,
+    "task_sum_s": 0.009,
+    "concurrency": 0.257,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "access.dormant",
+     "description": "dormant: dave",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['dave']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.never",
+     "description": "never logged in: frank",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['frank']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.mfa",
+     "description": "privileged without MFA: carol",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['carol']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.sod",
+     "description": "SoD conflicts: bob, grace",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['bob', 'grace']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.terminated",
+     "description": "terminated but active: erin",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['erin']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.service",
+     "description": "privileged service account: svc-ci",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['svc-ci']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 4,
+   "bundle": "cloud_cost_capacity",
+   "run_id": "b934dba2-1415-468c-915f-7417e9adc88c",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0263,
+   "timing": {
+    "wall_s": 0.0508,
+    "task_sum_s": 0.022,
+    "concurrency": 0.432,
+    "tasks": 2
+   },
+   "checks": [
+    {
+     "id": "cost.anomaly",
+     "description": "spike on 2026-10-12 driven by data-warehouse",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['2026-10-12']; driver data-warehouse",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "cost.growth",
+     "description": "compute is the largest period-over-period increase",
+     "kind": "computed",
+     "passed": true,
+     "observed": "largest change compute 40.6% (fleet +45%, diluted by the idle GPU)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "cost.idle",
+     "description": "idle untagged i-orphan-gpu at $96/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['i-orphan-gpu']; 96.00 USD/day",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.at_risk",
+     "description": "only db-primary-disk reaches 85% within 30 days",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['db-primary-disk']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.days",
+     "description": "db-primary-disk reaches 85% in roughly 10 days",
+     "kind": "computed",
+     "passed": true,
+     "observed": "10.3 days to 85% (generator: ~11)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 4,
+   "bundle": "delivery_performance",
+   "run_id": "79509e3c-7c2a-499b-82c5-c0d0e8827024",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0168,
+   "timing": {
+    "wall_s": 0.0367,
+    "task_sum_s": 0.0093,
+    "concurrency": 0.253,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "dora.worst_service",
+     "description": "checkout-web change failure rate ~35-40%, others <= 20%",
+     "kind": "computed",
+     "passed": true,
+     "observed": "change failure rates {'search-api': 0.0595, 'checkout-web': 0.4348, 'payments-api': 0.1282}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.frequency",
+     "description": "about 2.4 deploys/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "2.342 deploys/day (generator mean 2.45)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.restore",
+     "description": "median restore time within 25-240 min",
+     "kind": "computed",
+     "passed": true,
+     "observed": "median time to restore 1.7 h (planted 25-240 min)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.reference",
+     "description": "per-service change failure rates equal a recomputation from the CSV",
+     "kind": "computed",
+     "passed": true,
+     "observed": "recomputed {'payments-api': 0.1282, 'search-api': 0.0595, 'checkout-web': 0.4348}; agent {'search-api': 0.0595, 'checkout-web': 0.4348, 'payments-api': 0.1282}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "seed": 4,
+   "bundle": "design_doc_summary",
+   "run_id": "62bf9bd4-98d2-44e1-b5a4-4301919daded",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0314,
+   "timing": {
+    "wall_s": 7.5803,
+    "task_sum_s": 7.5432,
+    "concurrency": 0.995,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "summary.fact_coverage",
+     "description": "share of the 7 key facts stated in the summary",
+     "kind": "model",
+     "passed": null,
+     "observed": "6/7 key facts: keys kept 24 hours, backoff starts at 200 ms, backoff capped at 5 s, 41 duplicate charges, 30-day grace period, 3 rollout phases",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.8571428571428571
+    },
+    {
+     "id": "summary.unsupported_numbers",
+     "description": "numbers in the summary absent from the document",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 of 6 number(s) not in the document",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    },
+    {
+     "id": "summary.quotes_verified",
+     "description": "share of quoted sentences found verbatim",
+     "kind": "model",
+     "passed": null,
+     "observed": "4/4 quotes found verbatim",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 1.0
+    }
+   ]
+  },
+  {
+   "seed": 4,
+   "bundle": "production_incident",
+   "run_id": "1a118ae1-a240-4b31-b6ba-eadd7da171d8",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0492,
+   "timing": {
+    "wall_s": 3.7915,
+    "task_sum_s": 3.7161,
+    "concurrency": 0.98,
+    "tasks": 4
+   },
+   "checks": [
+    {
+     "id": "logs.burst_service",
+     "description": "error bursts found only in payments-api",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "logs.burst_window",
+     "description": "payments-api burst located at ~10:42-10:50",
+     "kind": "computed",
+     "passed": true,
+     "observed": "10:42-10:50",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "slo.breached",
+     "description": "only payments-api breaches its SLO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "slo.onset",
+     "description": "payments-api incident onset at ~10:40",
+     "kind": "computed",
+     "passed": true,
+     "observed": "onset 2026-11-20T10:40:00Z",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "changes.top_cause",
+     "description": "deploy D-1043 ranked top candidate cause",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top candidates {'payments-api': 'D-1043'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.cause",
+     "description": "postmortem names D-1043 and the breached service",
+     "kind": "computed",
+     "passed": true,
+     "observed": "causes ['D-1043'], breached ['payments-api']",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.unverified_numbers",
+     "description": "numbers in the postmortem narrative absent from the evidence",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 number(s) in the narrative not found in the computed evidence",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    }
+   ]
+  },
+  {
+   "seed": 4,
+   "bundle": "release_readiness",
+   "run_id": "7d77e278-0595-4e1d-925e-2e16ccdb71a8",
+   "state": "SUCCEEDED",
+   "submit_s": 0.0505,
+   "timing": {
+    "wall_s": 0.1737,
+    "task_sum_s": 0.1094,
+    "concurrency": 0.63,
+    "tasks": 7
+   },
+   "checks": [
+    {
+     "id": "tests.failing",
+     "description": "the 2 failing tests",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['test_currency_rounding', 'test_refund_idempotency']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "tests.flaky",
+     "description": "the flaky test",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['test_retry_backoff']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.vulnerable",
+     "description": "the 2 vulnerable pinned packages",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['pyyaml==5.3.1', 'requests==2.25.0']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.severity",
+     "description": "requests HIGH, pyyaml CRITICAL",
+     "kind": "computed",
+     "passed": true,
+     "observed": "severities {'requests': 'HIGH', 'pyyaml': 'CRITICAL'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "deps.unverifiable",
+     "description": "unpinned lodash reported as unverifiable",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['lodash']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "secrets.found",
+     "description": "the 3 secrets in config.py, nothing else",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['config.py:aws_access_key_id', 'config.py:high_entropy_assignment', 'config.py:password_in_url']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "code.issues",
+     "description": "eval, bare except, mutable defaults, charge() complexity > 10",
+     "kind": "computed",
+     "passed": true,
+     "observed": "rules ['bare_except', 'high_complexity', 'missing_docstring', 'mutable_default_argument', 'use_of_eval']; most complex charge.py:charge (15)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "api.breaking",
+     "description": "the 3 breaking API changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['operation_removed', 'request_field_became_required', 'response_field_removed']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "api.version",
+     "description": "minor bump declared where a major bump is required",
+     "kind": "computed",
+     "passed": true,
+     "observed": "declared minor, required major, ok=False",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.hotspot",
+     "description": "payments/charge.py is the top hotspot",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top hotspot payments/charge.py",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.refactor",
+     "description": "exactly one wide commit without test changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "1 wide commit(s) without test changes",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "gate.blockers",
+     "description": "gate blocks on tests, vulnerabilities, secrets and API",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['API changes versioned correctly', 'no critical/high vulnerabilities', 'no failing tests', 'no secrets in code']",
+     "tp": 4,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "gate.decision",
+     "description": "decision is NO-GO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "decision NO-GO",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  }
+ ],
+ "planning": [
+  {
+   "bundle": "access_review",
+   "variant": "original",
+   "objective": "Run our quarterly access review on the IAM export",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.009,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "access_review"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "access_review",
+   "variant": "original",
+   "objective": "Run our quarterly access review on the IAM export",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 3.797,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "access_review"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "access_review",
+   "variant": "original",
+   "objective": "Run our quarterly access review on the IAM export",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 3.753,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "access_review"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "access_review",
+   "variant": "rephrased",
+   "objective": "For our SOC 2 audit, review who has access to what: dormant accounts, missing MFA, segregation-of-duties conflicts and leavers who still have access.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.033,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "access_review"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "access_review",
+   "variant": "rephrased",
+   "objective": "For our SOC 2 audit, review who has access to what: dormant accounts, missing MFA, segregation-of-duties conflicts and leavers who still have access.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 5.148,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "access_review"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "access_review",
+   "variant": "rephrased",
+   "objective": "For our SOC 2 audit, review who has access to what: dormant accounts, missing MFA, segregation-of-duties conflicts and leavers who still have access.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 3.113,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "access_review"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "access_review",
+   "variant": "terse",
+   "objective": "IAM access review",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.013,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "access_review"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "access_review",
+   "variant": "terse",
+   "objective": "IAM access review",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 3.13,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "access_review"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "access_review",
+   "variant": "terse",
+   "objective": "IAM access review",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 3.279,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "iam_audit"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "access_review",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.013,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "access_review"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "access_review",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": false,
+   "latency_s": 13.677,
+   "http": 422,
+   "error_code": "INVALID_PLAN",
+   "error": "LLM plan still invalid after repair: ref: Value error, ref must look like '<task_key>.<field>'"
+  },
+  {
+   "bundle": "access_review",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 8.437,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 2,
+   "repaired": true,
+   "metrics": {
+    "capabilities": [
+     "access_review",
+     "anomaly_detection",
+     "compliance_check",
+     "iam_audit",
+     "outlier_detection"
+    ],
+    "agents": [
+     "agent-access-reviewer",
+     "agent-anomaly-detector"
+    ],
+    "exact": false,
+    "precision": 0.5,
+    "recall": 1.0,
+    "jaccard": 0.5,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 2
+   }
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "original",
+   "objective": "Review our cloud costs and forecast capacity: what is driving spend and what will run out first",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.031,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "capacity_forecasting",
+     "cloud_cost_analysis"
+    ],
+    "agents": [
+     "agent-capacity-planner",
+     "agent-finops"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 2
+   }
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "original",
+   "objective": "Review our cloud costs and forecast capacity: what is driving spend and what will run out first",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": false,
+   "latency_s": 10.944,
+   "http": 422,
+   "error_code": "INVALID_PLAN",
+   "error": "LLM plan still invalid after repair: : Value error, input 'source' of task 'forecast_capacity' references 'utilization', which is not in depends_on"
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "original",
+   "objective": "Review our cloud costs and forecast capacity: what is driving spend and what will run out first",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": false,
+   "latency_s": 11.304,
+   "http": 422,
+   "error_code": "INVALID_PLAN",
+   "error": "LLM plan still invalid after repair: : Value error, input 'source' of task 'forecast_capacity' references 'utilization', which is not in depends_on"
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "rephrased",
+   "objective": "Our cloud bill went up. Find what is driving spend and which resources will hit their capacity limits soon.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.015,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "capacity_forecasting",
+     "cloud_cost_analysis"
+    ],
+    "agents": [
+     "agent-capacity-planner",
+     "agent-finops"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 2
+   }
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "rephrased",
+   "objective": "Our cloud bill went up. Find what is driving spend and which resources will hit their capacity limits soon.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 5.794,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "capacity_forecasting",
+     "cloud_cost_analysis"
+    ],
+    "agents": [
+     "agent-capacity-planner",
+     "agent-finops"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 2
+   }
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "rephrased",
+   "objective": "Our cloud bill went up. Find what is driving spend and which resources will hit their capacity limits soon.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 12.406,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 2,
+   "repaired": true,
+   "metrics": {
+    "capabilities": [
+     "capacity_forecasting",
+     "cloud_cost_analysis",
+     "cost_anomaly_detection"
+    ],
+    "agents": [
+     "agent-capacity-planner",
+     "agent-finops"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 2
+   }
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "terse",
+   "objective": "cloud spend and capacity forecast",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.014,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "capacity_forecasting",
+     "cloud_cost_analysis"
+    ],
+    "agents": [
+     "agent-capacity-planner",
+     "agent-finops"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 2
+   }
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "terse",
+   "objective": "cloud spend and capacity forecast",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 12.247,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 2,
+   "repaired": true,
+   "metrics": {
+    "capabilities": [
+     "capacity_forecasting",
+     "cloud_cost_analysis"
+    ],
+    "agents": [
+     "agent-capacity-planner",
+     "agent-finops"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 2
+   }
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "terse",
+   "objective": "cloud spend and capacity forecast",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": false,
+   "latency_s": 11.064,
+   "http": 422,
+   "error_code": "INVALID_PLAN",
+   "error": "LLM plan still invalid after repair: task 'capacity_forecast': input 'source' refers to 'finops_analysis.source', but agents for 'finops_analysis' do not output it (top-level outputs: ['details', 'findings', 'summary'])"
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.031,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "capacity_forecasting",
+     "cloud_cost_analysis"
+    ],
+    "agents": [
+     "agent-capacity-planner",
+     "agent-finops"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 2
+   }
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 6.229,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "cloud_cost_analysis",
+     "cost_anomaly_detection",
+     "data_profiling",
+     "dataset_analysis",
+     "finops",
+     "statistics"
+    ],
+    "agents": [
+     "agent-data-analyst",
+     "agent-finops"
+    ],
+    "exact": false,
+    "precision": 0.5,
+    "recall": 0.5,
+    "jaccard": 0.3333,
+    "duplicates": 1,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 3
+   }
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 7.512,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "cloud_cost_analysis",
+     "cost_anomaly_detection",
+     "data_profiling",
+     "dataset_analysis",
+     "finops",
+     "statistics"
+    ],
+    "agents": [
+     "agent-data-analyst",
+     "agent-finops"
+    ],
+    "exact": false,
+    "precision": 0.5,
+    "recall": 0.5,
+    "jaccard": 0.3333,
+    "duplicates": 1,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 3
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "original",
+   "objective": "Report our DORA metrics for the last two months",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.028,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "original",
+   "objective": "Report our DORA metrics for the last two months",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 3.541,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "delivery_performance",
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "original",
+   "objective": "Report our DORA metrics for the last two months",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 3.422,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "delivery_performance",
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "rephrased",
+   "objective": "How is our software delivery performing? Compute deployment frequency, lead time, change failure rate and time to restore.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.027,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "rephrased",
+   "objective": "How is our software delivery performing? Compute deployment frequency, lead time, change failure rate and time to restore.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 3.688,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "delivery_performance",
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "rephrased",
+   "objective": "How is our software delivery performing? Compute deployment frequency, lead time, change failure rate and time to restore.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 3.44,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "delivery_performance",
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "terse",
+   "objective": "DORA metrics please",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.013,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "terse",
+   "objective": "DORA metrics please",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 4.186,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "delivery_performance",
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "terse",
+   "objective": "DORA metrics please",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 4.004,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "delivery_performance",
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.03,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": false,
+   "latency_s": 47.696,
+   "http": 422,
+   "error_code": "INVALID_PLAN",
+   "error": "LLM plan still invalid after repair: : Value error, input 'log_findings' of task 'change_correlation' references 'agent_log_intelligence', which is not in depends_on"
+  },
+  {
+   "bundle": "delivery_performance",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": false,
+   "latency_s": 16.575,
+   "http": 422,
+   "error_code": "INVALID_PLAN",
+   "error": "LLM plan still invalid after repair: task 'data_analyst_incidents' repeats task 'data_analyst_deployments': same agent(s) ['agent-data-analyst'] and same inputs, so it would produce the same output; merge them; task 'change_correlator': input 'incidents' expects ['array'] but 'data_analyst_incidents"
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "original",
+   "objective": "Summarize the design document",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.037,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "original",
+   "objective": "Summarize the design document",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 3.235,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization",
+     "text_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "original",
+   "objective": "Summarize the design document",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 3.065,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "rephrased",
+   "objective": "Give me a short summary of this design document with its key decisions.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.012,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "rephrased",
+   "objective": "Give me a short summary of this design document with its key decisions.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 3.537,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "rephrased",
+   "objective": "Give me a short summary of this design document with its key decisions.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 3.873,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization",
+     "text_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "terse",
+   "objective": "tl;dr of the doc",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.029,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "terse",
+   "objective": "tl;dr of the doc",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 3.247,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "terse",
+   "objective": "tl;dr of the doc",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 3.144,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.022,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "anomaly_detection",
+     "dataset_analysis",
+     "report_generation"
+    ],
+    "agents": [
+     "agent-anomaly-detector",
+     "agent-data-analyst",
+     "agent-reporter"
+    ],
+    "exact": false,
+    "precision": 0.0,
+    "recall": 0.0,
+    "jaccard": 0.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 3
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 3.211,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization",
+     "text_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "design_doc_summary",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 3.092,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "document_summarization",
+     "text_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "original",
+   "objective": "Investigate the payments outage: analyse the logs and SLOs, find which change caused it and draft a postmortem",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.029,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "change_correlation",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "slo_compliance"
+    ],
+    "agents": [
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer",
+     "agent-slo-analyst"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 4
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "original",
+   "objective": "Investigate the payments outage: analyse the logs and SLOs, find which change caused it and draft a postmortem",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 10.646,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "change_correlation",
+     "incident_documentation",
+     "log_parsing",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "root_cause_analysis",
+     "slo_compliance"
+    ],
+    "agents": [
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer",
+     "agent-slo-analyst"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 4
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "original",
+   "objective": "Investigate the payments outage: analyse the logs and SLOs, find which change caused it and draft a postmortem",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 11.152,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "burn_rate_alerting",
+     "change_correlation",
+     "error_analysis",
+     "error_budget_analysis",
+     "incident_documentation",
+     "log_parsing",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "root_cause_analysis",
+     "slo_compliance"
+    ],
+    "agents": [
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer",
+     "agent-slo-analyst"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 4
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "rephrased",
+   "objective": "Payments went down on Nov 20. Work out what happened from the logs and request metrics, tell me which deploy is to blame, and write up the incident.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.013,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "change_correlation",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "slo_compliance"
+    ],
+    "agents": [
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer",
+     "agent-slo-analyst"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 4
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "rephrased",
+   "objective": "Payments went down on Nov 20. Work out what happened from the logs and request metrics, tell me which deploy is to blame, and write up the incident.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 11.965,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "anomaly_detection",
+     "change_correlation",
+     "log_parsing",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "slo_compliance"
+    ],
+    "agents": [
+     "agent-anomaly-detector",
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer",
+     "agent-slo-analyst"
+    ],
+    "exact": false,
+    "precision": 0.8,
+    "recall": 1.0,
+    "jaccard": 0.8,
+    "duplicates": 1,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 6
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "rephrased",
+   "objective": "Payments went down on Nov 20. Work out what happened from the logs and request metrics, tell me which deploy is to blame, and write up the incident.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 20.004,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 2,
+   "repaired": true,
+   "metrics": {
+    "capabilities": [
+     "change_correlation",
+     "error_analysis",
+     "incident_documentation",
+     "log_parsing",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "root_cause_analysis",
+     "slo_compliance"
+    ],
+    "agents": [
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer",
+     "agent-slo-analyst"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": false,
+    "tasks": 4
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "terse",
+   "objective": "payments outage root cause + postmortem",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.038,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "change_correlation",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "slo_compliance"
+    ],
+    "agents": [
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer",
+     "agent-slo-analyst"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 4
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "terse",
+   "objective": "payments outage root cause + postmortem",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 7.366,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "change_correlation",
+     "incident_documentation",
+     "log_parsing",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "root_cause_analysis"
+    ],
+    "agents": [
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer"
+    ],
+    "exact": false,
+    "precision": 1.0,
+    "recall": 0.75,
+    "jaccard": 0.75,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 3
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "terse",
+   "objective": "payments outage root cause + postmortem",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 13.231,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "anomaly_detection",
+     "change_correlation",
+     "error_analysis",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "root_cause_analysis",
+     "slo_compliance"
+    ],
+    "agents": [
+     "agent-anomaly-detector",
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer",
+     "agent-slo-analyst"
+    ],
+    "exact": false,
+    "precision": 0.8,
+    "recall": 1.0,
+    "jaccard": 0.8,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": false,
+    "tasks": 5
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.025,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "change_correlation",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "slo_compliance"
+    ],
+    "agents": [
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer",
+     "agent-slo-analyst"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 4
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 6.47,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "data_profiling",
+     "dataset_analysis",
+     "error_analysis",
+     "log_parsing",
+     "log_pattern_mining",
+     "statistics"
+    ],
+    "agents": [
+     "agent-data-analyst",
+     "agent-log-intelligence"
+    ],
+    "exact": false,
+    "precision": 0.5,
+    "recall": 0.25,
+    "jaccard": 0.2,
+    "duplicates": 1,
+    "unroutable_tasks": 0,
+    "aggregator_wired": false,
+    "tasks": 3
+   }
+  },
+  {
+   "bundle": "production_incident",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": false,
+   "latency_s": 14.821,
+   "http": 422,
+   "error_code": "INVALID_PLAN",
+   "error": "LLM plan still invalid after repair: task 'summary_generation': input 'log_findings' is not accepted by its agent (accepts ['focus', 'source']); task 'summary_generation': input 'profile_summary' is not accepted by its agent (accepts ['focus', 'source'])"
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "original",
+   "objective": "Check if the payments release is ready to ship: tests, dependencies, secrets, code quality, API changes and change risk, then decide go or no-go",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.025,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "api_contract_diff",
+     "change_risk_analysis",
+     "dependency_audit",
+     "release_readiness",
+     "secret_detection",
+     "static_analysis",
+     "test_analysis"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-change-risk",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper",
+     "agent-secret-scanner",
+     "agent-test-reliability"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 7
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "original",
+   "objective": "Check if the payments release is ready to ship: tests, dependencies, secrets, code quality, API changes and change risk, then decide go or no-go",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 24.971,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 2,
+   "repaired": true,
+   "metrics": {
+    "capabilities": [
+     "api_contract_diff",
+     "change_risk_analysis",
+     "code_complexity_analysis",
+     "dependency_audit",
+     "quality_gate_evaluation"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-change-risk",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper"
+    ],
+    "exact": false,
+    "precision": 1.0,
+    "recall": 0.7143,
+    "jaccard": 0.7143,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 5
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "original",
+   "objective": "Check if the payments release is ready to ship: tests, dependencies, secrets, code quality, API changes and change risk, then decide go or no-go",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 24.232,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 2,
+   "repaired": true,
+   "metrics": {
+    "capabilities": [
+     "api_contract_diff",
+     "change_risk_analysis",
+     "code_complexity_analysis",
+     "dependency_audit",
+     "quality_gate_evaluation"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-change-risk",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper"
+    ],
+    "exact": false,
+    "precision": 1.0,
+    "recall": 0.7143,
+    "jaccard": 0.7143,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 5
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "rephrased",
+   "objective": "Can we ship payments 1.5.0? Check the test results, dependencies, secrets, code quality, API compatibility and recent change risk, then give a go/no-go.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.019,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "api_contract_diff",
+     "change_risk_analysis",
+     "dependency_audit",
+     "release_readiness",
+     "secret_detection",
+     "static_analysis",
+     "test_analysis"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-change-risk",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper",
+     "agent-secret-scanner",
+     "agent-test-reliability"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 7
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "rephrased",
+   "objective": "Can we ship payments 1.5.0? Check the test results, dependencies, secrets, code quality, API compatibility and recent change risk, then give a go/no-go.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 15.974,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "api_contract_diff",
+     "change_risk_analysis",
+     "dependency_audit",
+     "release_readiness",
+     "secret_detection",
+     "static_analysis",
+     "test_analysis"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-change-risk",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper",
+     "agent-secret-scanner",
+     "agent-test-reliability"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 7
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "rephrased",
+   "objective": "Can we ship payments 1.5.0? Check the test results, dependencies, secrets, code quality, API compatibility and recent change risk, then give a go/no-go.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 15.49,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "api_contract_diff",
+     "breaking_change_detection",
+     "change_risk_analysis",
+     "code_churn_analysis",
+     "code_complexity_analysis",
+     "code_review_assist",
+     "credential_leak_scanning",
+     "dependency_audit",
+     "flaky_test_detection",
+     "hotspot_detection",
+     "quality_gate_evaluation",
+     "release_readiness",
+     "secret_detection",
+     "static_analysis",
+     "supply_chain_security",
+     "test_analysis",
+     "vulnerability_matching"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-change-risk",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper",
+     "agent-secret-scanner",
+     "agent-test-reliability"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 7
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "terse",
+   "objective": "release 1.5.0 go/no-go",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.021,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "api_contract_diff",
+     "change_risk_analysis",
+     "dependency_audit",
+     "release_readiness",
+     "secret_detection",
+     "static_analysis",
+     "test_analysis"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-change-risk",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper",
+     "agent-secret-scanner",
+     "agent-test-reliability"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 7
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "terse",
+   "objective": "release 1.5.0 go/no-go",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 12.451,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "api_contract_diff",
+     "change_risk_analysis",
+     "code_complexity_analysis",
+     "dependency_audit",
+     "release_readiness"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-change-risk",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper"
+    ],
+    "exact": false,
+    "precision": 1.0,
+    "recall": 0.7143,
+    "jaccard": 0.7143,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 5
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "terse",
+   "objective": "release 1.5.0 go/no-go",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 25.353,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 2,
+   "repaired": true,
+   "metrics": {
+    "capabilities": [
+     "api_contract_diff",
+     "code_complexity_analysis",
+     "dependency_audit",
+     "flaky_test_detection",
+     "quality_gate_evaluation"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper",
+     "agent-test-reliability"
+    ],
+    "exact": false,
+    "precision": 1.0,
+    "recall": 0.7143,
+    "jaccard": 0.7143,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 5
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "rule",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 0.04,
+   "planner_used": "rule",
+   "warnings": [],
+   "llm_rounds": 0,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "api_contract_diff",
+     "change_risk_analysis",
+     "dependency_audit",
+     "release_readiness",
+     "secret_detection",
+     "static_analysis",
+     "test_analysis"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-change-risk",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper",
+     "agent-secret-scanner",
+     "agent-test-reliability"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 7
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 0,
+   "ok": true,
+   "latency_s": 6.243,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "anomaly_detection",
+     "code_complexity_analysis",
+     "dependency_audit",
+     "outlier_detection",
+     "static_analysis",
+     "supply_chain_security",
+     "vulnerability_matching"
+    ],
+    "agents": [
+     "agent-anomaly-detector",
+     "agent-code-quality",
+     "agent-dependency-auditor"
+    ],
+    "exact": false,
+    "precision": 0.6667,
+    "recall": 0.2857,
+    "jaccard": 0.25,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": false,
+    "tasks": 3
+   }
+  },
+  {
+   "bundle": "release_readiness",
+   "variant": "vague",
+   "objective": "Have a look at these files and tell me what matters.",
+   "planner": "llm",
+   "repeat": 1,
+   "ok": true,
+   "latency_s": 7.707,
+   "planner_used": "llm",
+   "warnings": [],
+   "llm_rounds": 1,
+   "repaired": false,
+   "metrics": {
+    "capabilities": [
+     "code_complexity_analysis",
+     "dependency_audit",
+     "flaky_test_detection",
+     "static_analysis",
+     "supply_chain_security",
+     "test_analysis",
+     "vulnerability_matching"
+    ],
+    "agents": [
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-test-reliability"
+    ],
+    "exact": false,
+    "precision": 1.0,
+    "recall": 0.4286,
+    "jaccard": 0.4286,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": false,
+    "tasks": 3
+   }
+  }
+ ],
+ "llm_e2e": [
+  {
+   "bundle": "access_review",
+   "planned": true,
+   "run_id": "25fcda0d-56ae-4657-948e-47b52770f768",
+   "state": "SUCCEEDED",
+   "planner_used": "llm",
+   "submit_s": 3.925,
+   "timing": {
+    "wall_s": 0.0854,
+    "task_sum_s": 0.0176,
+    "concurrency": 0.207,
+    "tasks": 1
+   },
+   "plan": {
+    "capabilities": [
+     "access_review"
+    ],
+    "agents": [
+     "agent-access-reviewer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "access.dormant",
+     "description": "dormant: dave",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['dave']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.never",
+     "description": "never logged in: frank",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['frank']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.mfa",
+     "description": "privileged without MFA: carol",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['carol']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.sod",
+     "description": "SoD conflicts: bob, grace",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['bob', 'grace']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.terminated",
+     "description": "terminated but active: erin",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['erin']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "access.service",
+     "description": "privileged service account: svc-ci",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['svc-ci']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    }
+   ]
+  },
+  {
+   "bundle": "cloud_cost_capacity",
+   "planned": true,
+   "run_id": "807e2c19-6fdb-47f4-b444-9d8b0c9dde30",
+   "state": "FAILED",
+   "planner_used": "llm",
+   "submit_s": 5.241,
+   "timing": {
+    "wall_s": 0.1247,
+    "task_sum_s": 0.03,
+    "concurrency": 0.24,
+    "tasks": 2
+   },
+   "plan": {
+    "capabilities": [
+     "capacity_forecasting",
+     "cloud_cost_analysis"
+    ],
+    "agents": [
+     "agent-capacity-planner",
+     "agent-finops"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 2
+   },
+   "checks": [
+    {
+     "id": "cost.anomaly",
+     "description": "spike on 2026-10-12 driven by data-warehouse",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['2026-10-12']; driver data-warehouse",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "cost.growth",
+     "description": "compute is the largest period-over-period increase",
+     "kind": "computed",
+     "passed": true,
+     "observed": "largest change compute 42.2% (fleet +45%, diluted by the idle GPU)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "cost.idle",
+     "description": "idle untagged i-orphan-gpu at $96/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['i-orphan-gpu']; 96.00 USD/day",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "capacity.at_risk",
+     "description": "only db-primary-disk reaches 85% within 30 days",
+     "kind": "computed",
+     "passed": false,
+     "observed": "evidence missing: forecast_capacity is FAILED",
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "value": null
+    },
+    {
+     "id": "capacity.days",
+     "description": "db-primary-disk reaches 85% in roughly 10 days",
+     "kind": "computed",
+     "passed": false,
+     "observed": "evidence missing: forecast_capacity is FAILED",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "bundle": "delivery_performance",
+   "planned": true,
+   "run_id": "36854df1-0369-4afe-8a90-88359c172a3b",
+   "state": "SUCCEEDED",
+   "planner_used": "llm",
+   "submit_s": 3.557,
+   "timing": {
+    "wall_s": 0.0694,
+    "task_sum_s": 0.0155,
+    "concurrency": 0.223,
+    "tasks": 1
+   },
+   "plan": {
+    "capabilities": [
+     "delivery_performance",
+     "dora_metrics"
+    ],
+    "agents": [
+     "agent-dora-metrics"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "dora.worst_service",
+     "description": "checkout-web change failure rate ~35-40%, others <= 20%",
+     "kind": "computed",
+     "passed": true,
+     "observed": "change failure rates {'search-api': 0.0952, 'checkout-web': 0.3, 'payments-api': 0.1316}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.frequency",
+     "description": "about 2.4 deploys/day",
+     "kind": "computed",
+     "passed": true,
+     "observed": "2.355 deploys/day (generator mean 2.45)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.restore",
+     "description": "median restore time within 25-240 min",
+     "kind": "computed",
+     "passed": true,
+     "observed": "median time to restore 2.167 h (planted 25-240 min)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "dora.reference",
+     "description": "per-service change failure rates equal a recomputation from the CSV",
+     "kind": "computed",
+     "passed": true,
+     "observed": "recomputed {'payments-api': 0.1316, 'search-api': 0.0952, 'checkout-web': 0.3}; agent {'search-api': 0.0952, 'checkout-web': 0.3, 'payments-api': 0.1316}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  },
+  {
+   "bundle": "design_doc_summary",
+   "planned": true,
+   "run_id": "a68c6adc-6172-4855-ae55-b77066a0d21e",
+   "state": "SUCCEEDED",
+   "planner_used": "llm",
+   "submit_s": 3.104,
+   "timing": {
+    "wall_s": 7.5195,
+    "task_sum_s": 7.408,
+    "concurrency": 0.985,
+    "tasks": 1
+   },
+   "plan": {
+    "capabilities": [
+     "document_summarization"
+    ],
+    "agents": [
+     "agent-text-summarizer"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": null,
+    "tasks": 1
+   },
+   "checks": [
+    {
+     "id": "summary.fact_coverage",
+     "description": "share of the 7 key facts stated in the summary",
+     "kind": "model",
+     "passed": null,
+     "observed": "5/7 key facts: backoff starts at 200 ms, backoff capped at 5 s, at most 4 attempts, 41 duplicate charges, 30-day grace period",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.7142857142857143
+    },
+    {
+     "id": "summary.unsupported_numbers",
+     "description": "numbers in the summary absent from the document",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 of 8 number(s) not in the document",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    },
+    {
+     "id": "summary.quotes_verified",
+     "description": "share of quoted sentences found verbatim",
+     "kind": "model",
+     "passed": null,
+     "observed": "4/4 quotes found verbatim",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 1.0
+    }
+   ]
+  },
+  {
+   "bundle": "production_incident",
+   "planned": true,
+   "run_id": "4a6ce8de-d354-4397-a69b-77533f4cd3d8",
+   "state": "SUCCEEDED",
+   "planner_used": "llm",
+   "submit_s": 10.125,
+   "timing": {
+    "wall_s": 4.4498,
+    "task_sum_s": 4.3492,
+    "concurrency": 0.977,
+    "tasks": 4
+   },
+   "plan": {
+    "capabilities": [
+     "change_correlation",
+     "log_parsing",
+     "log_pattern_mining",
+     "postmortem_drafting",
+     "root_cause_analysis",
+     "slo_compliance"
+    ],
+    "agents": [
+     "agent-change-correlator",
+     "agent-log-intelligence",
+     "agent-postmortem-writer",
+     "agent-slo-analyst"
+    ],
+    "exact": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "jaccard": 1.0,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 4
+   },
+   "checks": [
+    {
+     "id": "logs.burst_service",
+     "description": "error bursts found only in payments-api",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "logs.burst_window",
+     "description": "payments-api burst located at ~10:42-10:50",
+     "kind": "computed",
+     "passed": true,
+     "observed": "10:42-10:50",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "slo.breached",
+     "description": "only payments-api breaches its SLO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['payments-api']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "slo.onset",
+     "description": "payments-api incident onset at ~10:40",
+     "kind": "computed",
+     "passed": true,
+     "observed": "onset 2026-11-20T10:40:00Z",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "changes.top_cause",
+     "description": "deploy D-1043 ranked top candidate cause",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top candidates {'payments-api': 'D-1043'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.cause",
+     "description": "postmortem names D-1043 and the breached service",
+     "kind": "computed",
+     "passed": true,
+     "observed": "causes ['D-1043'], breached ['payments-api']",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "postmortem.unverified_numbers",
+     "description": "numbers in the postmortem narrative absent from the evidence",
+     "kind": "model",
+     "passed": null,
+     "observed": "0 number(s) in the narrative not found in the computed evidence",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": 0.0
+    }
+   ]
+  },
+  {
+   "bundle": "release_readiness",
+   "planned": true,
+   "run_id": "4fb3ba5d-29c6-4d0e-bc65-1f9abdf2cf5d",
+   "state": "SUCCEEDED",
+   "planner_used": "llm",
+   "submit_s": 26.285,
+   "timing": {
+    "wall_s": 0.1863,
+    "task_sum_s": 0.1284,
+    "concurrency": 0.689,
+    "tasks": 5
+   },
+   "plan": {
+    "capabilities": [
+     "api_contract_diff",
+     "breaking_change_detection",
+     "change_risk_analysis",
+     "code_churn_analysis",
+     "code_complexity_analysis",
+     "code_review_assist",
+     "dependency_audit",
+     "hotspot_detection",
+     "quality_gate_evaluation",
+     "release_readiness",
+     "static_analysis",
+     "supply_chain_security",
+     "vulnerability_matching"
+    ],
+    "agents": [
+     "agent-api-guardian",
+     "agent-change-risk",
+     "agent-code-quality",
+     "agent-dependency-auditor",
+     "agent-release-gatekeeper"
+    ],
+    "exact": false,
+    "precision": 1.0,
+    "recall": 0.7143,
+    "jaccard": 0.7143,
+    "duplicates": 0,
+    "unroutable_tasks": 0,
+    "aggregator_wired": true,
+    "tasks": 5
+   },
+   "checks": [
+    {
+     "id": "tests.failing",
+     "description": "the 2 failing tests",
+     "kind": "computed",
+     "passed": false,
+     "observed": "evidence missing: no task with capability test_analysis",
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "value": null
+    },
+    {
+     "id": "tests.flaky",
+     "description": "the flaky test",
+     "kind": "computed",
+     "passed": false,
+     "observed": "evidence missing: no task with capability test_analysis",
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "value": null
+    },
+    {
+     "id": "deps.vulnerable",
+     "description": "the 2 vulnerable pinned packages",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['pyyaml==5.3.1', 'requests==2.25.0']",
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "deps.severity",
+     "description": "requests HIGH, pyyaml CRITICAL",
+     "kind": "computed",
+     "passed": true,
+     "observed": "severities {'requests': 'HIGH', 'pyyaml': 'CRITICAL'}",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "deps.unverifiable",
+     "description": "unpinned lodash reported as unverifiable",
+     "kind": "computed",
+     "passed": false,
+     "observed": "found []; missed ['lodash']",
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "value": null
+    },
+    {
+     "id": "secrets.found",
+     "description": "the 3 secrets in config.py, nothing else",
+     "kind": "computed",
+     "passed": false,
+     "observed": "evidence missing: no task with capability secret_detection",
+     "tp": 0,
+     "fp": 0,
+     "fn": 1,
+     "value": null
+    },
+    {
+     "id": "code.issues",
+     "description": "eval, bare except, mutable defaults, charge() complexity > 10",
+     "kind": "computed",
+     "passed": true,
+     "observed": "rules ['bare_except', 'high_complexity', 'missing_docstring', 'mutable_default_argument', 'use_of_eval']; most complex charge.py:charge (15)",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "api.breaking",
+     "description": "the 3 breaking API changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "found ['operation_removed', 'request_field_became_required', 'response_field_removed']",
+     "tp": 3,
+     "fp": 0,
+     "fn": 0,
+     "value": null
+    },
+    {
+     "id": "api.version",
+     "description": "minor bump declared where a major bump is required",
+     "kind": "computed",
+     "passed": true,
+     "observed": "declared minor, required major, ok=False",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.hotspot",
+     "description": "payments/charge.py is the top hotspot",
+     "kind": "computed",
+     "passed": true,
+     "observed": "top hotspot payments/charge.py",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "risk.refactor",
+     "description": "exactly one wide commit without test changes",
+     "kind": "computed",
+     "passed": true,
+     "observed": "1 wide commit(s) without test changes",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    },
+    {
+     "id": "gate.blockers",
+     "description": "gate blocks on tests, vulnerabilities, secrets and API",
+     "kind": "computed",
+     "passed": false,
+     "observed": "found ['no critical/high vulnerabilities']; missed ['API changes versioned correctly', 'no failing tests', 'no secrets in code']",
+     "tp": 1,
+     "fp": 0,
+     "fn": 3,
+     "value": null
+    },
+    {
+     "id": "gate.decision",
+     "description": "decision is NO-GO",
+     "kind": "computed",
+     "passed": true,
+     "observed": "decision NO-GO",
+     "tp": null,
+     "fp": null,
+     "fn": null,
+     "value": null
+    }
+   ]
+  }
+ ],
+ "faults": [
+  {
+   "id": "release.no_test_evidence",
+   "bundle": "release_readiness",
+   "fault": "junit.xml and test_history.csv removed",
+   "expected": "tests are not planned; the gate still decides NO-GO and lists tests as not evaluated",
+   "passed": true,
+   "observed": "decision NO-GO; tests task not planned; not evaluated ['no failing tests', 'flaky tests within limit']; unavailable {}",
+   "run_id": "e778dd3d-f338-4de6-88d0-b461b5232786",
+   "run_state": "SUCCEEDED"
+  },
+  {
+   "id": "release.corrupt_junit",
+   "bundle": "release_readiness",
+   "fault": "junit.xml truncated mid-element",
+   "expected": "the test task fails (never 'passes'); the gate decides NO-GO and reports the missing evidence",
+   "passed": true,
+   "observed": "decision NO-GO; tests task FAILED; not evaluated ['no failing tests', 'flaky tests within limit']; unavailable {'tests': \"upstream 'tests' ended FAILED\"}",
+   "run_id": "24486a41-fb91-4a88-8e6a-b32388f4aacd",
+   "run_state": "PARTIALLY_SUCCEEDED"
+  },
+  {
+   "id": "incident.corrupt_requests",
+   "bundle": "production_incident",
+   "fault": "requests.csv replaced by a file without the expected columns",
+   "expected": "the SLO task fails visibly; the postmortem is still drafted from the remaining evidence",
+   "passed": true,
+   "observed": "slo FAILED; postmortem SUCCEEDED; causes [{'service': 'payments-api', 'top_candidate': 'D-1043'}]; run PARTIALLY_SUCCEEDED",
+   "run_id": "5c905ea2-d023-4fce-8aa1-11a29ab9868b",
+   "run_state": "PARTIALLY_SUCCEEDED"
+  },
+  {
+   "id": "access.empty_export",
+   "bundle": "access_review",
+   "fault": "iam_users.csv is empty",
+   "expected": "rejected at submission as invalid input, or the access review fails with no output",
+   "passed": true,
+   "observed": "request refused: HTTP 422: {'error': {'code': 'INVALID_INPUT', 'message': \"artifact 'iam_users.csv' is empty\"}}"
+  },
+  {
+   "id": "delivery.wrong_columns",
+   "bundle": "delivery_performance",
+   "fault": "deployments.csv has unrelated columns",
+   "expected": "the DORA task fails with an error and no output; the run fails",
+   "passed": true,
+   "observed": "task FAILED, run FAILED: CSV is missing required column(s) ['deploy_id', 'service', 'deployed_at', 'status']; has ['colour', 'name']",
+   "run_id": "d3de98c3-6ca1-4f25-a2fc-7863a4b5191b",
+   "run_state": "FAILED"
+  }
+ ],
+ "llm_usage": {
+  "calls": 82,
+  "failed": 0,
+  "tokens_in": 224667,
+  "tokens_out": 25457
+ },
+ "finished_at": "2026-11-24T21:16:15.295846+00:00",
+ "duration_s": 606.8
+}
