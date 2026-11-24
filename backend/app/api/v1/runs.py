@@ -6,7 +6,13 @@ import uuid
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.run_schemas import AttemptOut, EventOut, RunCreate, RunOut, RunSummaryOut, SelectionOut
+from app.api.v1.run_schemas import (
+    AttemptOut, EventOut, PlanOut, PlanRequest, RunCreate, RunOut, RunSummaryOut, SelectionOut,
+)
+from app.llm.gateway import LLMGateway, get_llm_gateway
+from app.planning.llm_planner import plan_objective
+from app.registry.catalog import agent_catalog
+from app.selection.selector import capability_view
 from app.db.repositories import RunRepository
 from app.db.session import get_session
 from app.runtime.run_manager import run_manager
@@ -23,11 +29,32 @@ async def _run_out(session: AsyncSession, run_id: uuid.UUID) -> RunOut:
 
 
 @router.post("/runs", response_model=RunOut, status_code=status.HTTP_202_ACCEPTED)
-async def create_run(body: RunCreate, session: AsyncSession = Depends(get_session)):
-    """Validate the plan, persist the run and start it in the background."""
-    run = await run_manager.submit(body.plan, dataset_csv=body.dataset_csv, max_parallel=body.max_parallel,
-                                   weights=body.weights)
+async def create_run(body: RunCreate, session: AsyncSession = Depends(get_session),
+                     gateway: LLMGateway = Depends(get_llm_gateway)):
+    """Plan (if an objective is given), validate, persist the run and start it in the background.
+
+    Planning with an LLM happens inside this request and can take tens of seconds on a
+    cold local model; execution itself is asynchronous.
+    """
+    plan, planning = body.plan, None
+    if plan is None:
+        assert body.objective is not None
+        view = await capability_view(session, agent_catalog)
+        outcome = await plan_objective(body.objective, body.dataset_csv, mode=body.planner, view=view,
+                                       gateway=gateway)
+        plan, planning = outcome.plan, outcome.summary()
+    run = await run_manager.submit(plan, dataset_csv=body.dataset_csv, max_parallel=body.max_parallel,
+                                   weights=body.weights, planning=planning)
     return await _run_out(session, run.id)
+
+
+@router.post("/plans", response_model=PlanOut)
+async def make_plan(body: PlanRequest, session: AsyncSession = Depends(get_session),
+                    gateway: LLMGateway = Depends(get_llm_gateway)):
+    """Plan an objective without running it: the plan, which planner produced it, and any issues."""
+    view = await capability_view(session, agent_catalog)
+    outcome = await plan_objective(body.objective, body.dataset_csv, mode=body.planner, view=view, gateway=gateway)
+    return PlanOut(plan=outcome.plan, **outcome.summary())
 
 
 @router.get("/runs", response_model=list[RunSummaryOut])

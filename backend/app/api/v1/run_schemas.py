@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.contracts.enums import FindingsKind, RunState, TaskState
 from app.contracts.plan import PlanSpec
@@ -13,10 +13,36 @@ from app.contracts.selection import SelectionWeights
 
 
 class RunCreate(BaseModel):
-    plan: PlanSpec
+    """Either a ready ``plan``, or an ``objective`` for the planner to decompose."""
+
+    plan: PlanSpec | None = None
+    objective: str | None = Field(default=None, min_length=1, max_length=2000)
+    planner: Literal["auto", "llm", "rule"] = "auto"
     dataset_csv: str | None = Field(default=None, description="Optional CSV text made available to agents")
     max_parallel: int | None = Field(default=None, ge=1, le=32)
     weights: SelectionWeights | None = Field(default=None, description="Override the ranking weights for this run")
+
+    @model_validator(mode="after")
+    def _plan_xor_objective(self) -> "RunCreate":
+        if (self.plan is None) == (self.objective is None):
+            raise ValueError("give exactly one of 'plan' or 'objective'")
+        return self
+
+
+class PlanRequest(BaseModel):
+    objective: str = Field(min_length=1, max_length=2000)
+    dataset_csv: str | None = None
+    planner: Literal["auto", "llm", "rule"] = "auto"
+
+
+class PlanOut(BaseModel):
+    plan: PlanSpec
+    planner_requested: str
+    planner_used: str
+    fallback_reason: str | None
+    warnings: list[str]
+    attempts: list[dict[str, Any]]
+    rationale_kind: str
 
 
 class _Orm(BaseModel):

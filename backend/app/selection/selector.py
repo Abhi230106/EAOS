@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.base import BaseAgent
 from app.contracts.enums import AgentStatus
+from app.compiler.plan_compiler import AgentView, CapabilityView
 from app.contracts.selection import SelectionWeights
 from app.core.config import settings
 from app.db.models import AgentCapabilityRow, AgentRow
@@ -140,3 +141,17 @@ async def select_agent(session: AsyncSession, catalog: AgentCatalog, capabilitie
         return Selection(None, None, record, ranked, rejected)
     chosen = next(r for r in eligible if r.agent_key == ranked[0]["agent_key"])
     return Selection(catalog.get(chosen.agent_key), chosen, record, ranked, rejected)
+
+
+async def capability_view(session: AsyncSession, catalog: AgentCatalog) -> CapabilityView:
+    """Registry snapshot used by the plan compiler and the LLM planner prompt."""
+    rows = (await session.execute(select(AgentRow).order_by(AgentRow.agent_key))).scalars().all()
+    agents = []
+    for row in rows:
+        contract = row.contract or {}
+        agents.append(AgentView(agent_key=row.agent_key, description=row.description,
+                                capabilities=frozenset(c.capability for c in row.capabilities),
+                                runnable=_rejection(row, catalog) is None,
+                                output_schema=contract.get("output_schema"),
+                                input_schema=contract.get("input_schema")))
+    return CapabilityView(tuple(agents))

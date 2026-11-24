@@ -86,6 +86,22 @@ from app.context.shared_context import SharedContext
 from app.telemetry.tracer import ExecutionTracer
 from app.tools.fabric import ToolFabric
 
+DATA_PROFILE_SCHEMA = {
+    "type": "object",
+    "required": ["rows", "columns", "column_names", "numeric_columns", "missing_values", "statistics", "summary"],
+    "properties": {
+        "rows": {"type": "integer", "minimum": 0},
+        "columns": {"type": "integer", "minimum": 0},
+        "column_names": {"type": "array", "items": {"type": "string"}},
+        "numeric_columns": {"type": "array", "items": {"type": "string"}},
+        "missing_values": {"type": "object", "additionalProperties": {"type": "integer"}},
+        "statistics": {"type": "object"},
+        "head": {"type": "array"},
+        "summary": {"type": "string"},
+    },
+}
+
+
 class DataAnalystAgent(BaseAgent):
     def __init__(self):
         super().__init__(
@@ -97,7 +113,9 @@ class DataAnalystAgent(BaseAgent):
             availability=1.0,
             performance=0.94,
             status="ONLINE",
-            permitted_tools=("file_tool", "python_calc")
+            permitted_tools=("file_tool", "python_calc"),
+            input_schema={"type": "object", "properties": {"csv": {"type": "string"}}},
+            output_schema=DATA_PROFILE_SCHEMA,
         )
 
     async def execute(self, task: Task, context: SharedContext, tracer: ExecutionTracer, tool_fabric: ToolFabric) -> Dict[str, Any]:

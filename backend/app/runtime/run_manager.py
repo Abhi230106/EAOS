@@ -129,7 +129,8 @@ class RunManager:
 
     # ================================================================ public
     async def submit(self, plan: PlanSpec, *, dataset_csv: str | None = None,
-                     max_parallel: int | None = None, weights: SelectionWeights | None = None) -> RunRow:
+                     max_parallel: int | None = None, weights: SelectionWeights | None = None,
+                     planning: dict[str, Any] | None = None) -> RunRow:
         """Validate, persist and start a run. Returns the PENDING run row; execution continues in background."""
         compiled = compile_plan(plan)
         max_parallel = max_parallel or self.default_max_parallel
@@ -139,9 +140,11 @@ class RunManager:
             options: dict[str, Any] = {"max_parallel": max_parallel}
             if weights is not None:
                 options["weights"] = weights.model_dump()
+            if planning is not None:
+                options["planning"] = planning
             run = await repo.create_run(plan, dataset_id=dataset_id, options=options)
             await repo.append_event(run.id, "RUN_CREATED", f"run created with {len(plan.tasks)} task(s)",
-                                    payload={"planner": plan.planner, "order": list(compiled.order),
+                                    payload={"planner": plan.planner, "planning": planning, "order": list(compiled.order),
                                              "max_parallel": max_parallel})
             await s.commit()
         handle = _RunHandle()

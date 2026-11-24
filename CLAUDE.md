@@ -35,7 +35,7 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Label provenance: computed findings vs. LLM-generated interpretation must stay distinguishable in agent outputs and reports.
 - No hardcoded task→agent mappings; routing goes through capability discovery + selection.
 - Agents get inputs only via their task context; never scan other tasks' outputs for magic keys.
-- LLM-generated plans are always validated by the DAG compiler before execution.
+- LLM-generated plans are always validated by the DAG compiler before execution (`compiler/plan_compiler.check_plan`; one repair, then rule fallback — `planning/llm_planner.py`). New agents must declare real `input_schema`/`output_schema` properties: the compiler and the planner prompt rely on them.
 - Never mark a failed task as succeeded; failures propagate (dependents BLOCKED).
 - Secrets only via environment / `.env` (git-ignored). App must run with no cloud key (local-only mode).
 - Don't add frameworks without a recorded reason in `docs/decisions.md`.

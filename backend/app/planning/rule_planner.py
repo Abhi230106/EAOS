@@ -1,18 +1,64 @@
 import io
 import csv
 from typing import List, Optional, Dict, Any
+from app.contracts.plan import PlanSpec, TaskSpec
 from app.contracts.workflow import Task
+
+_KEY_BY_CAPABILITY = {
+    "dataset_analysis": "ingest_profile", "data_validation": "data_quality", "anomaly_detection": "anomaly_detection",
+    "statistical_analysis": "statistics", "research": "research", "summarization": "summarization",
+    "visualization": "visualization", "verification": "verification", "risk_analysis": "risk",
+    "report_generation": "report",
+}
 
 class RulePlanner:
     """Deterministic, keyword-based planner (formerly ``CognitivePlanner``).
 
     Builds a task DAG from keyword matches in the objective plus a sniff of the
     CSV header (numeric vs. categorical columns). No LLM is involved. It is kept
-    as the offline / fallback planner per decision D-07; the LLM planner lands
-    in Stage 7.
+    as the offline / fallback planner per decision D-07 (see ``llm_planner.py``).
     """
 
     def plan(self, user_task: str, dataset_csv: Optional[str] = None) -> List[Task]:
+        """Legacy output (``Task`` with T1..Tn ids) used by ``/orchestrate``."""
+        task_nodes = self._build_nodes(user_task, dataset_csv)
+        tasks: List[Task] = []
+        id_map: Dict[int, str] = {idx: f"T{idx + 1}" for idx in range(len(task_nodes))}
+        for idx, node in enumerate(task_nodes):
+            deps = [id_map[p_idx] for p_idx in node["parent_ids"] if p_idx in id_map]
+            tasks.append(Task(id=id_map[idx], name=node["name"], description=node["description"],
+                              required_capabilities=node["capabilities"], dependencies=deps))
+        return tasks
+
+    def plan_spec(self, objective: str, dataset_csv: Optional[str] = None) -> PlanSpec:
+        """v1 output: a ``PlanSpec`` for the run manager.
+
+        Same nodes as ``plan``, with readable keys. One deliberate difference:
+        the final report depends on *every* branch that nothing else consumes,
+        so no analysis branch is left dangling (the legacy plan made the report
+        wait for only the first branch when there was no verification step).
+        """
+        nodes = self._build_nodes(objective, dataset_csv)
+        keys: List[str] = []
+        for node in nodes:
+            base = _KEY_BY_CAPABILITY.get(node["capabilities"][0], node["capabilities"][0])
+            key, n = base, 2
+            while key in keys:
+                key, n = f"{base}_{n}", n + 1
+            keys.append(key)
+        report_idx = len(nodes) - 1
+        consumed = {p for node in nodes[:report_idx] for p in node["parent_ids"]}
+        sinks = [i for i in range(report_idx) if i not in consumed]
+        tasks = []
+        for idx, node in enumerate(nodes):
+            parents = sinks if idx == report_idx else node["parent_ids"]
+            tasks.append(TaskSpec(key=keys[idx], title=node["name"], description=node["description"],
+                                  required_capabilities=list(node["capabilities"]),
+                                  depends_on=[keys[p] for p in parents]))
+        return PlanSpec(objective=objective, tasks=tasks, planner="rule",
+                        rationale="keyword rules over the objective and the dataset header (deterministic)")
+
+    def _build_nodes(self, user_task: str, dataset_csv: Optional[str] = None) -> List[Dict[str, Any]]:
         task_lower = user_task.lower()
         
         # ------------------------------------------------------------------
@@ -243,29 +289,8 @@ class RulePlanner:
             "parent_ids": [last_parent_idx]
         })
 
-        # ------------------------------------------------------------------
-        # Step 3: Build Task Models with Clean IDs T1, T2, T3...
-        # ------------------------------------------------------------------
-        tasks: List[Task] = []
-        id_map: Dict[int, str] = {}
-        for idx, node in enumerate(task_nodes):
-            t_id = f"T{idx + 1}"
-            id_map[idx] = t_id
+        return task_nodes
 
-        for idx, node in enumerate(task_nodes):
-            t_id = id_map[idx]
-            deps = [id_map[p_idx] for p_idx in node["parent_ids"] if p_idx in id_map]
-            tasks.append(
-                Task(
-                    id=t_id,
-                    name=node["name"],
-                    description=node["description"],
-                    required_capabilities=node["capabilities"],
-                    dependencies=deps
-                )
-            )
-
-        return tasks
 
 # Global cognitive planner instance
 rule_planner = RulePlanner()
