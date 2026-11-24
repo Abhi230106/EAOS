@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
+import jsonschema
+
 from app.contracts.plan import PlanSpec
 from app.core.errors import EAOSError, ErrorCode
 
@@ -96,6 +98,22 @@ def _path_status(schema: dict | None, parts: list[str]) -> str:
     return "ok"
 
 
+def _types(schema: object) -> set[str] | None:
+    """Declared JSON types of a schema node (integer counts as a number), or None if undeclared."""
+    t = schema.get("type") if isinstance(schema, dict) else None
+    if t is None:
+        return None
+    out = set(t) if isinstance(t, list) else {t}
+    return out | ({"number"} if "integer" in out else set())
+
+
+def _node(schema: dict | None, parts: list[str]) -> object:
+    node: object = schema or {}
+    for part in parts:
+        node = ((node.get("properties") or {}) if isinstance(node, dict) else {}).get(part)
+    return node
+
+
 @dataclass(frozen=True)
 class CapabilityView:
     agents: tuple[AgentView, ...]
@@ -111,6 +129,26 @@ class CapabilityView:
     @property
     def runnable_agents(self) -> list[AgentView]:
         return [a for a in self.agents if a.runnable]
+
+
+def _literal_problem(name: str, value: object, consumers: list[AgentView]) -> str | None:
+    """Why a literal input value fails every candidate agent's declared schema for it, or None.
+
+    Catches at plan time what the runtime would reject (e.g. a boolean where a list is expected), so the
+    planner's repair round can fix it instead of the run failing."""
+    problems = []
+    for agent in consumers:
+        prop = ((agent.input_schema or {}).get("properties") or {}).get(name)
+        if not isinstance(prop, dict):
+            return None  # an agent with no schema for it may accept anything
+        try:
+            jsonschema.validate(value, prop)
+            return None
+        except jsonschema.ValidationError as exc:
+            problems.append(exc.message)
+        except jsonschema.SchemaError:
+            return None
+    return problems[0] if problems else None
 
 
 def check_plan(plan: PlanSpec, view: CapabilityView) -> list[str]:
@@ -150,13 +188,25 @@ def check_plan(plan: PlanSpec, view: CapabilityView) -> list[str]:
                 known = sorted({x for f in accepted for x in (f or ())})
                 issues.append(f"task '{task.key}': input '{name}' is not accepted by its agent (accepts {known})")
             ref = getattr(value, "ref", None)
-            if ref is None or value.task_key not in by_key:
+            if ref is None:
+                problem = _literal_problem(name, value, consumers)
+                if problem:
+                    issues.append(f"task '{task.key}': input '{name}' = {json.dumps(value, default=str)[:80]} "
+                                  f"does not match its agent's input schema ({problem})")
+                continue
+            if value.task_key not in by_key:
                 continue
             producers = view.runnable_for(by_key[value.task_key].required_capabilities)
             if not producers:
                 continue  # already reported as unroutable
             statuses = {_path_status(p.output_schema, ref.split(".")[1:]) for p in producers}
             if "ok" in statuses:
+                # the referenced value must be of a type the input accepts (e.g. not an object for a file name)
+                produced = [_types(_node(p.output_schema, ref.split(".")[1:])) for p in producers]
+                accepted_types = [_types(((c.input_schema or {}).get("properties") or {}).get(name)) for c in consumers]
+                if produced and accepted_types and all(x is not None for x in produced + accepted_types)                         and not any(pt & at for pt in produced for at in accepted_types):
+                    issues.append(f"task '{task.key}': input '{name}' expects {sorted(set().union(*accepted_types))} "
+                                  f"but '{ref}' is {sorted(set().union(*produced))}")
                 continue
             known = sorted({f for p in producers for f in (p.output_fields or ())})
             if statuses == {"missing"}:

@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import csv
 import io
+import json
+import re
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -143,13 +145,90 @@ def build_messages(objective: str, dataset_csv: str | None, view: CapabilityView
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
-def draft_to_spec(objective: str, draft: PlanDraft, model: str) -> PlanSpec:
-    tasks = [TaskSpec(key=t.key, title=t.title, description=t.description,
-                      required_capabilities=t.required_capabilities, depends_on=t.depends_on,
-                      inputs={**t.input_values, **{name: InputRef(ref=ref) for name, ref in t.input_refs.items()}},
-                      optional=t.optional)
-             for t in draft.tasks]
-    return PlanSpec(objective=objective, tasks=tasks, planner="llm", model=model, rationale=draft.rationale)
+def _grounded(value: Any, objective: str, artifact_names: set[str]) -> bool:
+    """A literal input the model may set: an artifact name, or a value the user wrote in the objective."""
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, str):
+        if re.fullmatch(r"-?\d+(\.\d+)?", value.strip()):
+            return _grounded(float(value), objective, artifact_names)
+        return value in artifact_names or (len(value) >= 2 and value.lower() in objective.lower())
+    if isinstance(value, (int, float)):
+        return re.search(rf"(?<![\d.]){re.escape(f'{value:g}')}(?![\d])", objective) is not None
+    if isinstance(value, list) and value:
+        return all(isinstance(v, (str, int, float)) and _grounded(v, objective, artifact_names) for v in value)
+    return False
+
+
+def draft_to_spec(objective: str, draft: PlanDraft, model: str,
+                  artifact_names: set[str] | None = None) -> tuple[PlanSpec, list[str]]:
+    """Convert the model's draft, applying two deterministic corrections (D-30), each reported in the notes:
+
+    * a reference to a whole task (``"tests"`` as a ref, or a task key given as a literal value) means that
+      task's ``findings``, the field every workflow passes downstream; the compiler checks the field exists;
+    * an ``input_ref`` to another task implies a dependency on it, so a missing ``depends_on`` entry is added
+      (the model often forgets it; the compiler still rejects any cycle this creates);
+    * literal inputs that are neither artifact names nor values stated in the objective are dropped, so the
+      agent uses its documented defaults: the model must not invent policy (it once narrowed an access
+      review's privileged roles to two, which would have hidden findings)."""
+    names, keys = artifact_names or set(), {t.key for t in draft.tasks}
+    notes: list[str] = []
+    tasks = []
+    for t in draft.tasks:
+        deps = list(t.depends_on)
+        refs = dict(t.input_refs)
+        for name, ref in list(refs.items()):
+            if "." not in ref and ref in keys:
+                refs[name] = f"{ref}.findings"
+                notes.append(f"task '{t.key}': input '{name}' refers to task '{ref}'; using '{ref}.findings'")
+        values = {}
+        for name, value in t.input_values.items():
+            if isinstance(value, str) and value in keys and value != t.key and value not in names:
+                refs[name] = f"{value}.findings"
+                notes.append(f"task '{t.key}': input '{name}' named task '{value}'; using '{value}.findings'")
+            else:
+                values[name] = value
+        for name, ref in refs.items():
+            upstream = ref.split(".", 1)[0]
+            if upstream in keys and upstream != t.key and upstream not in deps:
+                deps.append(upstream)
+                notes.append(f"task '{t.key}': added dependency on '{upstream}' (input '{name}' refers to it)")
+        literals = {}
+        for name, value in values.items():
+            if _grounded(value, objective, names):
+                literals[name] = value
+            else:
+                notes.append(f"task '{t.key}': dropped input '{name}'={json.dumps(value, default=str)[:60]} "
+                             "(not an artifact name or a value from the objective; the agent default applies)")
+        tasks.append(TaskSpec(key=t.key, title=t.title, description=t.description,
+                              required_capabilities=t.required_capabilities, depends_on=deps,
+                              inputs={**literals, **{name: InputRef(ref=ref) for name, ref in refs.items()}},
+                              optional=t.optional))
+    return PlanSpec(objective=objective, tasks=tasks, planner="llm", model=model, rationale=draft.rationale), notes
+
+
+def coerce_literals(spec: PlanSpec, view: CapabilityView) -> list[str]:
+    """Fix two unambiguous type slips in place, against the agents' declared input schemas (D-30): one string
+    where a list of strings is expected becomes a one-element list; a numeric string where a number is
+    expected becomes that number. Anything else is left for the compiler to report."""
+    notes = []
+    for task in spec.tasks:
+        agents = view.runnable_for(task.required_capabilities)
+        for name, value in list(task.inputs.items()):
+            if hasattr(value, "ref") or not isinstance(value, str):
+                continue
+            props = [((a.input_schema or {}).get("properties") or {}).get(name) or {} for a in agents]
+            types = {p.get("type") for p in props if isinstance(p, dict)}
+            new: Any = value
+            if types == {"array"}:
+                new = [value]
+            elif types and types <= {"number", "integer"} and re.fullmatch(r"-?\d+(\.\d+)?", value.strip()):
+                num = float(value)
+                new = int(num) if num.is_integer() else num
+            if new is not value:
+                task.inputs[name] = new
+                notes.append(f"task '{task.key}': input '{name}' {value!r} -> {json.dumps(new)}")
+    return notes
 
 
 def _validation_issues(exc: ValidationError) -> list[str]:
@@ -174,7 +253,8 @@ class LLMPlanner:
                       "gateway_calls": result.attempts, "tokens_in": result.tokens_in,
                       "tokens_out": result.tokens_out, "latency_ms": result.latency_ms}
             try:
-                spec = draft_to_spec(objective, result.parsed, result.model)
+                spec, notes = draft_to_spec(objective, result.parsed, result.model, set(artifacts or {}))
+                record["corrections"] = notes + coerce_literals(spec, view)
                 issues = check_plan(spec, view)
             except ValidationError as exc:
                 spec, issues = None, _validation_issues(exc)

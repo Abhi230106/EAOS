@@ -12,7 +12,8 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
   - `registry/`, `selection/`, `planning/` (RulePlanner), `compiler/` (TaskGraph), `runtime/` (engine), `context/`, `telemetry/` (tracer), `tools/`, `agents/`, `api/`
 - `docker-compose.yml` — postgres, api (backend/Dockerfile), web (frontend/Dockerfile: Vite build served by nginx, proxies /api incl. WebSockets), optional `ollama` profile. `scripts/smoke_test.py` checks a running stack.
 - `frontend/` — React 18 + Vite + TypeScript (strict) + Tailwind v4. `src/lib/` (typed `api.ts`, `stream.ts` WebSocket hook, `types.ts`), `src/components/` (ui kit, `Dag` on React Flow, `EventLog`, `Layout`), `src/pages/` (9 screens). Talks only to `/api/v1` through the Vite proxy.
-- `docs/` — `architecture.md` (target), `implementation-status.md` (audit), `decisions.md` (ADRs), `roadmap.md`.
+- `evaluation/` — black-box evaluation harness (stdlib HTTP client): `truth.py` (planted facts as checks), `cases.py` (planner rewordings, fault cases), `run.py`, `report.py`; results in `evaluation/results/<timestamp>/`.
+- `docs/` — `evaluation.md` (method + results), `architecture.md` (target), `implementation-status.md` (audit), `decisions.md` (ADRs), `roadmap.md`.
 - `scratch/` — ad-hoc scripts, not tests.
 
 ## Commands
@@ -25,6 +26,7 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Frontend dev: `cd frontend && npm run dev` (http://127.0.0.1:5173; proxies `/api` to the API on 127.0.0.1:8000, override with `EAOS_API_URL`)
 - Frontend type-check / build: `cd frontend && npm run typecheck` / `npm run build` (runs `tsc` first)
 - Frontend tests: `cd frontend && npm test` (Vitest + Testing Library, jsdom)
+- Evaluation: `python -m evaluation.run` against a running stack (see `docs/evaluation.md`; `--seeds 2 --no-llm` for a quick pass); harness tests `python -m pytest evaluation -q`
 - Sample data: `python samples/generate.py` (incident CSVs) and `python samples/generate_bundles.py` (workflow bundles with planted ground truth)
 
 ## Conventions
@@ -46,6 +48,7 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Don't add frameworks without a recorded reason in `docs/decisions.md`.
 - Don't delete existing features without the owner's approval; record removals in `docs/decisions.md`.
 - Keep `docs/implementation-status.md` current when a module's status changes.
+- Evaluation numbers quoted anywhere must come from a committed `evaluation/results/*/results.json`; when a bundle's planted facts change, update `evaluation/truth.py` in the same commit. Never widen a tolerance to make a failing check pass without recording why.
 
 ## Conventions and known gaps
 - Agents live in `app/agents/` (one module per domain) and are listed in `agents/builtin.py`. An agent implements `run(ctx) -> AgentResult`, reads inputs only from `ctx.inputs` and run artifacts (`ctx.artifact(name)` / `ctx.source(default)`), uses tools only via `ctx.tools.call`, calls models only via `ctx.generate(...)`, returns `summary` + `findings`, sets `findings_kind` truthfully, and declares real `input_schema`/`output_schema` properties.

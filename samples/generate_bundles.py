@@ -356,11 +356,28 @@ Whether refunds should share the same key space as charges, and how long to keep
           "41 duplicate charges in the incident, 30-day grace period, 3 rollout phases"])
 
 
+def generate(out: Path = HERE, seed: int = 0) -> list[str]:
+    """Write every bundle into ``out``. ``seed`` 0 reproduces the committed bundles; other seeds keep the
+    planted problems but draw different background noise (used by eval/ to test detection on unseen data)."""
+    global HERE
+    previous, HERE = HERE, Path(out)
+    try:
+        sre_incident(random.Random(11 + seed))
+        release(random.Random(22 + seed))
+        delivery(random.Random(33 + seed))
+        finops(random.Random(44 + seed))
+        access(random.Random(55 + seed))
+        document()
+        return sorted(p.name for p in HERE.iterdir() if p.is_dir())
+    finally:
+        HERE = previous
+
+
 if __name__ == "__main__":
-    sre_incident(random.Random(11))
-    release(random.Random(22))
-    delivery(random.Random(33))
-    finops(random.Random(44))
-    access(random.Random(55))
-    document()
-    print("bundles:", sorted(p.name for p in HERE.iterdir() if p.is_dir()))
+    import argparse
+
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--seed", type=int, default=0, help="noise seed offset (0 = the committed bundles)")
+    ap.add_argument("--out", type=Path, default=HERE, help="output folder (default: samples/bundles)")
+    a = ap.parse_args()
+    print("bundles:", generate(a.out, a.seed))

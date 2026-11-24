@@ -91,6 +91,10 @@ docs/       architecture, decisions (ADRs), implementation status, roadmap, agen
 docker/     PostgreSQL init scripts
 ```
 
+## Evaluation
+
+`python -m evaluation.run` measures the running stack: whether the agents find the problems planted in the sample bundles (on the committed data and on freshly generated noise), how accurately the rule and LLM planners choose agents for differently worded requests, whether LLM-planned runs work end to end, how faults surface, and how long runs take. Each run writes `evaluation/results/<timestamp>/report.md`. Method, limits and the latest results: [docs/evaluation.md](docs/evaluation.md).
+
 ## Authentication
 
 The Docker stack runs with `ENVIRONMENT=production`, so the API refuses to start without API keys.

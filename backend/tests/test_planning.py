@@ -156,6 +156,79 @@ async def test_still_invalid_after_repair_falls_back_to_rule_planner(bad):
     assert exc.value.code == ErrorCode.INVALID_PLAN
 
 
+async def test_missing_dependency_implied_by_an_input_ref_is_added_and_reported():
+    """Evaluation finding (D-30): the model referenced an upstream output but left it out of depends_on."""
+    forgot = draft({"key": "profile"}, {"key": "again", "required_capabilities": ["data_profiling"],
+                                        "input_refs": {"prev": "profile.rows"}})
+    out = await plan_objective("profile it", CSV, mode="llm", view=VIEW, gateway=StubGateway(forgot))
+    assert len(out.attempts) == 1 and out.plan.tasks[1].depends_on == ["profile"]
+    assert out.attempts[0]["corrections"] == ["task 'again': added dependency on 'profile' (input 'prev' refers to it)"]
+
+
+async def test_invented_literal_inputs_are_dropped_but_artifacts_and_stated_values_kept():
+    """Evaluation finding (D-30): the model invented policy values (a boolean, a narrowed role list)."""
+    reply = draft({"key": "p", "input_values": {"csv": "data.csv", "n": 30, "prev": True}},
+                  {"key": "q", "required_capabilities": ["data_profiling"], "depends_on": ["p"],
+                   "input_values": {"n": ["admin", "root"]}})
+    out = await plan_objective("profile data.csv using the last 30 rows", CSV, mode="llm", view=VIEW,
+                               gateway=StubGateway(reply), artifacts={"data.csv": CSV})
+    p, q = out.plan.tasks
+    assert p.inputs == {"csv": "data.csv", "n": 30} and q.inputs == {}
+    notes = out.attempts[0]["corrections"]
+    assert len(notes) == 2 and all("dropped input" in n for n in notes)
+
+
+async def test_whole_task_references_mean_its_findings_and_single_values_are_coerced():
+    """Evaluation findings (D-30): a task key passed as a value or a dot-less ref; a string where a list or
+    number is expected."""
+    out_schema = {"type": "object", "properties": {"findings": {"type": "object"}}}
+    in_schema = {"type": "object", "properties": {"tests": {}, "prior": {}, "sources": {"type": "array"},
+                                                  "limit": {"type": "integer"}}}
+    view = CapabilityView((AgentView("a", "A.", frozenset({"x"}), True, output_schema=out_schema,
+                                     input_schema=in_schema),))
+    reply = {"rationale": "r", "tasks": [
+        {"key": "t1", "title": "t1", "required_capabilities": ["x"],
+         "input_values": {"sources": "req.txt", "limit": "5"}},
+        {"key": "gate", "title": "g", "required_capabilities": ["x"], "input_values": {"tests": "t1"},
+         "input_refs": {"prior": "t1"}}]}
+    out = await plan_objective("check req.txt, limit 5", None, mode="llm", view=view,
+                               gateway=StubGateway(reply), artifacts={"req.txt": "x==1"})
+    t1, gate = out.plan.tasks
+    assert t1.inputs == {"sources": ["req.txt"], "limit": 5}
+    assert {k: v.ref for k, v in gate.inputs.items()} == {"tests": "t1.findings", "prior": "t1.findings"}
+    assert gate.depends_on == ["t1"] and len(out.attempts) == 1 and len(out.attempts[0]["corrections"]) == 5
+
+
+def test_a_referenced_output_must_have_a_type_the_input_accepts():
+    """Evaluation finding (D-30): a task's findings (an object) wired into a file-name input (a string)."""
+    view = CapabilityView((
+        AgentView("cost", "Costs.", frozenset({"cost"}), True,
+                  output_schema={"type": "object", "properties": {"findings": {"type": "object"},
+                                                                  "artifact": {"type": "string"}}}),
+        AgentView("cap", "Capacity.", frozenset({"capacity"}), True,
+                  input_schema={"type": "object", "properties": {"source": {"type": "string"}}}),
+    ))
+    def plan(ref):
+        return PlanSpec(objective="o", planner="manual", tasks=[
+            {"key": "c", "title": "c", "required_capabilities": ["cost"]},
+            {"key": "f", "title": "f", "required_capabilities": ["capacity"], "depends_on": ["c"],
+             "inputs": {"source": {"ref": ref}}}])
+    issues = check_plan(plan("c.findings"), view)
+    assert len(issues) == 1 and "expects ['string'] but 'c.findings' is ['object']" in issues[0]
+    assert check_plan(plan("c.artifact"), view) == []
+
+
+def test_literal_inputs_are_checked_against_the_agent_input_schema():
+    view = CapabilityView((AgentView("reviewer", "Reviews access.", frozenset({"access_review"}), True,
+                                     input_schema={"type": "object", "properties": {
+                                         "sod_conflicts": {"type": "array"}, "source": {"type": "string"}}}),))
+    plan = PlanSpec(objective="o", planner="manual", tasks=[
+        {"key": "r", "title": "r", "required_capabilities": ["access_review"],
+         "inputs": {"sod_conflicts": True, "source": "iam.csv"}}])
+    issues = check_plan(plan, view)
+    assert len(issues) == 1 and "'sod_conflicts' = true does not match" in issues[0] and "array" in issues[0]
+
+
 async def test_unreachable_model_falls_back_with_reason():
     down = EAOSError(ErrorCode.PROVIDER_UNAVAILABLE, "ollama: ConnectError: refused")
     out = await plan_objective("profile", CSV, mode="auto", view=VIEW, gateway=StubGateway(down))
