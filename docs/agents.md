@@ -2,6 +2,8 @@
 
 Agents are planned as **workflows that a software company actually runs**, not as a flat list. Each agent has one clear job, declares exactly what it reads and produces, and computes its results deterministically. Where a language model is used (narrative writing only), the output is labelled `model_generated` and kept apart from computed facts.
 
+**Instances (D-32).** Every agent below runs as `AGENT_INSTANCES` (default 2) instances: `agent-x` and `agent-x-2`. They share the code but have separate registry entries, concurrency slots, health and attempt history, so routing can choose between them, learn from what happens to each, and fail over.
+
 Design rules for every agent:
 
 * **Real inputs.** Agents read the artifacts engineering teams already have: application logs, `git log --numstat`, JUnit XML, `requirements.txt` / `package.json`, OpenAPI specs, Python source, deployment and incident exports, cloud billing CSVs, utilisation metrics, and IAM exports. Each artifact is passed to a run by name (D-24).

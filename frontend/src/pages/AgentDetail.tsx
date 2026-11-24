@@ -99,7 +99,7 @@ export default function AgentDetail() {
 }
 
 /** Operator tool (D-32): degrade this instance on purpose to watch routing learn and fail over. */
-function FaultCard({ agent }: { agent: Agent }) {
+export function FaultCard({ agent }: { agent: Agent }) {
   const qc = useQueryClient();
   const [rate, setRate] = useState(agent.fault ? String(Math.round(agent.fault.failure_rate * 100)) : '50');
   const [latency, setLatency] = useState(agent.fault ? String(agent.fault.latency_ms) : '0');

@@ -46,8 +46,8 @@ The API key is read like the smoke test does (`--api-key`, `$EAOS_API_KEY`, or t
 * Other seeds vary the noise, not the planted problems or the file formats.
 * The rewordings are hand-written, the LLM sample is small (two plans per objective, one local 7B model) and timings
   depend on the machine.
-* Routing quality is not measured here: in Part I each capability has one agent, so selection has nothing to choose
-  between. A study with competing agents of different reliability is Part II work (roadmap item 11).
+* Routing is measured by a separate in-process study (below), with identical instances degraded by fault
+  injection; it does not compare genuinely different agent implementations.
 
 ## Results
 
@@ -110,6 +110,51 @@ successfully, whether or not the plan was exact; the checks column shows how muc
   5.0 s). LLM planning takes a median of
   6.7 s against
   19 ms for the rule planner.
+
+## Routing study (D-32)
+
+Does selection learn which agent instance to use? `python -m evaluation.routing_study` runs, in-process, the real
+runtime, selector and metrics against the PostgreSQL test database, emptied before every repetition so each one starts
+with no history. Two instances of the real Access Reviewer run a real access review of the committed sample. Instance A
+is degraded by fault injection (labelled as simulated); B never is. 10 seeded repetitions per condition and
+strategy; results: `evaluation/results/routing-20261124T230536Z/` (commit `f5ca06e` plus the D-32 changes,
+committed together as `13f985b`).
+
+Share of first choices on the healthy instance B, by blocks of 10 runs (mean over repetitions):
+
+| Condition | greedy | thompson |
+|---|---|---|
+| A fails 50% from the start | 0.74 / 0.98 / 1.00 / 1.00 | 0.78 / 0.95 / 0.97 / 0.99 |
+| Both healthy 20 runs, then A fails 80% | 0.00 / 0.00 / 0.29 / 0.99 / 1.00 | 0.43 / 0.46 / 0.68 / 0.92 / 0.97 |
+| A 150 ms slower, never fails | 0.00 / 0.00 / 0.00 / 0.00 | 0.81 / 0.90 / 0.90 / 0.90 |
+
+| Condition | strategy | first choices on A while degraded | first-attempt success | run success |
+|---|---|---|---|---|
+| a_unreliable | greedy | 2.8 | 0.97 | 1.00 |
+| a_unreliable | thompson | 3.1 | 0.97 | 1.00 |
+| a_breaks_later | greedy | 7.2 | 0.82 | 1.00 |
+| a_breaks_later | thompson | 4.3 | 0.88 | 1.00 |
+| a_slow | greedy | 40 | 1.00 | 1.00 |
+| a_slow | thompson | 4.9 | 1.00 | 1.00 |
+
+What it shows:
+
+* **Greedy cannot learn what it never tries.** With A only slower, greedy chose A in every run of every repetition:
+  B had no latency history, so A's latency was compared only with itself and looked typical. Thompson tried B and
+  moved to it (0.9 ms against 160.6 ms median
+  first-attempt time).
+* **When A breaks mid-way, Thompson adapts faster** (4.3 first choices on the
+  broken instance per sequence against 7.2), because it already has evidence about B.
+  Its cost: while both are healthy it splits work between them, which is harmless here.
+* **Failover keeps runs succeeding** (run success 1.00 in every condition): a failed
+  attempt moves to the other instance, which also gives that instance a track record, so even greedy learns quickly
+  when A *fails* (as opposed to being slow).
+* **Limitation found:** in 1 of 10 repetitions of the slow-instance condition Thompson also stayed on A
+  after run 10. Only reliability is sampled; latency uncertainty is not, so once a slow instance has a long perfect
+  record an untried instance is rarely sampled above it. Sampling latency too (or an optimistic latency prior for
+  instances without history) is the fix.
+* Both instances run the same code, so this measures routing, not agent quality. On the live stack the long existing
+  history of instance 1 makes it the strong favourite; degrading *it* is what demonstrates the shift (README, demo).
 
 ### Caveat on the planner changes
 

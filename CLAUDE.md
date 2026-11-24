@@ -35,6 +35,7 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Logging: `from app.core.logging import get_logger`; never `print`. Settings: `from app.core.config import settings`.
 - New agents: subclass `BaseAgent`, declare `permitted_tools` truthfully, add to `agents/builtin.py`. Errors in v1 handlers: raise `EAOSError`; the handler maps codes to HTTP status.
 - Auth (D-28): new `/api/v1` routers are mounted with `dependencies=[Depends(require_principal)]` in `main.py`; WebSocket handlers call `_accept` in `api/v1/stream.py`. Only `/health/*` and `/api/v1/auth/status` are public. Never put keys in URLs or logs.
+- Routing (D-32): every built-in agent has `AGENT_INSTANCES` instances (`<key>`, `<key>-2`); default strategy `thompson` is random, so tests that assert which agent ran must pass `selection_strategy="greedy"` (run option) or accept either instance. Fault injection (`runtime/faults.py`) must keep labelling injected failures (`"injected": true`).
 - New domain types go in `contracts/`; raise `EAOSError(ErrorCode.X, ...)` for classified failures.
 
 ## Hard rules for this project

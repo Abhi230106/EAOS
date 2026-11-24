@@ -3,7 +3,7 @@
 EAOS is a control plane and runtime for multi-agent workflows. You describe an objective and attach your files (logs, metrics exports, test reports, API specs, dependency manifests, source code, billing or IAM exports). EAOS then:
 
 1. **Plans** the work as a task graph, either with a local LLM or with deterministic rules. Every plan is validated before it runs.
-2. **Routes** each task to the best eligible agent, explaining the choice with a weighted score built from the agents' real history.
+2. **Routes** each task to the best eligible agent instance, explaining the choice with a weighted score built from the agents' real history. Every agent runs as two instances; routing learns which one succeeds (Thompson sampling) and moves a failed attempt to the other instance (failover).
 3. **Executes** the graph in parallel, with retries, timeouts, cancellation and failure propagation, and persists everything in PostgreSQL.
 4. **Streams** every event live to the dashboard, and traces each run with OpenTelemetry.
 5. **Reports** with provenance: computed facts and model-generated text are always labelled and kept apart.
@@ -12,7 +12,7 @@ It runs fully **local-only** (PostgreSQL + Ollama). A cloud LLM is optional.
 
 ## What it can do
 
-24 agents ([`docs/agents.md`](docs/agents.md)), composed into workflows:
+24 agents, each running as two instances (48 in the registry; [`docs/agents.md`](docs/agents.md)), composed into workflows:
 
 | Workflow | Agents | Example outcome on the bundled samples |
 |---|---|---|
@@ -94,6 +94,15 @@ docker/     PostgreSQL init scripts
 ## Evaluation
 
 `python -m evaluation.run` measures the running stack: whether the agents find the problems planted in the sample bundles (on the committed data and on freshly generated noise), how accurately the rule and LLM planners choose agents for differently worded requests, whether LLM-planned runs work end to end, how faults surface, and how long runs take. Each run writes `evaluation/results/<timestamp>/report.md`. Method, limits and the latest results: [docs/evaluation.md](docs/evaluation.md).
+
+## Demo: routing that learns
+
+1. Open *Agents* → `agent-access-reviewer` → *Fault injection (simulated)*: set 70% failures, *Apply*.
+2. In *Workflow Builder*, run the *Quarterly access review* scenario 10-20 times.
+3. Watch each run's *Routing* tab: at first the experienced instance is still chosen and its failures fail over to `agent-access-reviewer-2` (the run still succeeds); after a few runs the routing moves to instance 2. The *Agents* page shows both instances' reliability changing. Injected failures are labelled *simulated*.
+4. *Clear* the fault afterwards (faults also clear when the API restarts).
+
+Measured version of this: `python -m evaluation.routing_study` (see [docs/evaluation.md](docs/evaluation.md#routing-study-d-32)).
 
 ## Authentication
 
