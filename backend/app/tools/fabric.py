@@ -3,6 +3,10 @@ from typing import Any
 from app.tools.file_tool import FileTool
 from app.tools.python_calc import PythonCalculationTool
 from app.tools.stats_tool import StatsTool
+from app.tools.sre_tool import SRETool
+from app.tools.delivery_tool import DeliveryTool
+from app.tools.security_tool import SecurityTool
+from app.tools.finops_tool import FinOpsTool
 
 
 class ToolFabric:
@@ -16,6 +20,10 @@ class ToolFabric:
             "file_tool": self.file_tool,
             "python_calc": self.calc_tool,
             "stats_tool": StatsTool(),
+            "sre_tool": SRETool(),
+            "delivery_tool": DeliveryTool(),
+            "security_tool": SecurityTool(),
+            "finops_tool": FinOpsTool(),
         }
 
     def available_tools(self) -> list[str]:
