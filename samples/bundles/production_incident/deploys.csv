@@ -1,0 +1,6 @@
+timestamp,service,change_id,type,author,description
+2026-11-20T09:10:00Z,search-api,D-1039,deploy,mira,ranking model v14
+2026-11-20T10:05:00Z,checkout-web,D-1041,deploy,omar,new address form
+2026-11-20T10:30:00Z,payments-api,CFG-221,config,lee,raise log level to INFO
+2026-11-20T10:38:00Z,payments-api,D-1043,deploy,lee,lower connection pool to 10; new retry policy
+2026-11-20T11:15:00Z,search-api,D-1044,deploy,mira,synonym list update

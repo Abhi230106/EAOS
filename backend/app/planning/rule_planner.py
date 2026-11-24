@@ -2,6 +2,7 @@ import io
 import csv
 from typing import List, Optional, Dict, Any
 from app.contracts.plan import PlanSpec, TaskSpec
+from app.planning.workflows import build as build_workflow, choose_workflow
 
 _KEY_BY_CAPABILITY = {
     "dataset_analysis": "ingest_profile", "data_validation": "data_quality", "anomaly_detection": "anomaly_detection",
@@ -24,7 +25,19 @@ class RulePlanner:
     as the offline / fallback planner per decision D-07 (see ``llm_planner.py``).
     """
 
-    def plan_spec(self, objective: str, dataset_csv: Optional[str] = None) -> PlanSpec:
+    def plan_spec(self, objective: str, dataset_csv: Optional[str] = None,
+                  artifact_names: Optional[List[str]] = None) -> PlanSpec:
+        """Workflow template chosen from the objective and the supplied artifacts (``planning/workflows.py``);
+        without a matching template, the dataset incident-analysis plan below."""
+        names = list(artifact_names or [])
+        workflow = choose_workflow(objective, names)
+        if workflow:
+            spec = build_workflow(workflow, objective, names)
+            if spec is not None:
+                return spec
+        return self._incident_plan(objective, dataset_csv)
+
+    def _incident_plan(self, objective: str, dataset_csv: Optional[str] = None) -> PlanSpec:
         """v1 output: a ``PlanSpec`` with the incident data flow wired through declared inputs.
 
         Same nodes as ``plan`` (readable keys), plus three deliberate differences:

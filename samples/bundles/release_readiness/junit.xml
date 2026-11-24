@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="unit" tests="9">
+    <testcase classname="payments.ChargeTest" name="test_charge_success" time="0.12"/>
+    <testcase classname="payments.ChargeTest" name="test_charge_declined" time="0.09"/>
+    <testcase classname="payments.ChargeTest" name="test_currency_rounding" time="0.05">
+      <failure message="AssertionError: expected 10.01 got 10.0">AssertionError: expected 10.01 got 10.0</failure>
+    </testcase>
+    <testcase classname="payments.RefundTest" name="test_partial_refund" time="0.31"/>
+    <testcase classname="payments.RefundTest" name="test_refund_idempotency" time="1.84">
+      <failure message="AssertionError: duplicate refund created">AssertionError: duplicate refund created</failure>
+    </testcase>
+    <testcase classname="api.RoutesTest" name="test_get_order" time="0.21"/>
+    <testcase classname="api.RoutesTest" name="test_retry_backoff" time="4.2"/>
+    <testcase classname="api.RoutesTest" name="test_pagination" time="0.07"/>
+    <testcase classname="core.ConfigTest" name="test_defaults" time="0.01"/>
+    <testcase classname="api.RoutesTest" name="test_legacy_export" time="0"><skipped/></testcase>
+  </testsuite>
+</testsuites>

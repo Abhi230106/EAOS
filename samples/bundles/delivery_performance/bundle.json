@@ -1,0 +1,10 @@
+{
+  "title": "Delivery performance, Oct-Nov 2026",
+  "objective": "Report our DORA metrics for the last two months",
+  "ground_truth": [
+    "about 2.4 deploys/day across three services",
+    "checkout-web: about 35% of its deploys fail or roll back (other services about 6%)",
+    "incidents resolved in 25-240 minutes"
+  ],
+  "synthetic": true
+}

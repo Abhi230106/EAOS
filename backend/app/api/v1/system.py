@@ -2,6 +2,7 @@
 sample datasets, and an agent's recent attempts. Every number is a database aggregate."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query
@@ -131,6 +132,38 @@ async def get_sample(name: str) -> dict:
     if name not in files:
         raise EAOSError(ErrorCode.NOT_FOUND, f"sample '{name}' not found")
     return {"name": name, "csv": files[name].read_text(encoding="utf-8")}
+
+
+def _bundles_dir() -> Path:
+    return Path(settings.SAMPLES_DIR) / "bundles"
+
+
+def _bundle_names() -> list[str]:
+    d = _bundles_dir()
+    return sorted(p.name for p in d.iterdir() if p.is_dir() and (p / "bundle.json").exists()) if d.is_dir() else []
+
+
+@router.get("/sample-bundles")
+async def list_bundles() -> list[dict]:
+    """Synthetic workflow scenarios: a set of artifacts plus a suggested objective (see samples/README.md)."""
+    out = []
+    for name in _bundle_names():
+        d = _bundles_dir() / name
+        meta = json.loads((d / "bundle.json").read_text(encoding="utf-8"))
+        files = sorted(p.name for p in d.iterdir() if p.is_file() and p.name != "bundle.json")
+        out.append({"name": name, "title": meta.get("title"), "objective": meta.get("objective"),
+                    "ground_truth": meta.get("ground_truth", []), "files": files, "synthetic": True})
+    return out
+
+
+@router.get("/sample-bundles/{name}")
+async def get_bundle(name: str) -> dict:
+    if name not in _bundle_names():  # only listed names: no path traversal
+        raise EAOSError(ErrorCode.NOT_FOUND, f"sample bundle '{name}' not found")
+    d = _bundles_dir() / name
+    meta = json.loads((d / "bundle.json").read_text(encoding="utf-8"))
+    files = {p.name: p.read_text(encoding="utf-8") for p in sorted(d.iterdir()) if p.is_file() and p.name != "bundle.json"}
+    return {"name": name, **meta, "artifacts": files}
 
 
 @router.get("/agents/{agent_key}/attempts")

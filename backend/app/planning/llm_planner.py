@@ -46,6 +46,8 @@ class DraftTask(BaseModel):
     depends_on: list[str] = Field(default_factory=list)
     input_refs: dict[str, str] = Field(default_factory=dict,
                                        description="input name -> '<upstream_key>.<output_field>'")
+    input_values: dict[str, Any] = Field(default_factory=dict,
+                                         description="input name -> literal value, e.g. an artifact file name")
     optional: bool = False
 
 
@@ -102,7 +104,18 @@ def _agents_block(view: CapabilityView) -> str:
     return "\n".join(lines)
 
 
-def build_messages(objective: str, dataset_csv: str | None, view: CapabilityView) -> list[dict[str, str]]:
+def describe_artifacts(artifacts: dict[str, str] | None) -> str:
+    if not artifacts:
+        return "No named artifacts."
+    lines = []
+    for name, text in artifacts.items():
+        first = text.strip().splitlines()[0][:100] if text.strip() else ""
+        lines.append(f"- {name} ({len(text.encode('utf-8'))} bytes; first line: {first!r})")
+    return "\n".join(lines)
+
+
+def build_messages(objective: str, dataset_csv: str | None, view: CapabilityView,
+                   artifacts: dict[str, str] | None = None) -> list[dict[str, str]]:
     system = (
         "You are the planner of an agent orchestration system. Decompose the objective into a small "
         "directed acyclic graph of tasks that the available agents can execute.\n"
@@ -115,7 +128,8 @@ def build_messages(objective: str, dataset_csv: str | None, view: CapabilityView
         "4. input_refs (optional): input name -> '<upstream_key>.<output_field>'. The input name must be one "
         "the consuming agent Accepts, the upstream task must be in depends_on, and output_field must be one "
         "of the upstream agent's Outputs (a top-level field). Agents read the run's dataset themselves, so "
-        "do not pass it as an input.\n"
+        "do not pass it as an input. If an agent Accepts 'source', 'sources', 'base' or 'head', you may pass "
+        "artifact file names from 'Artifacts' through input_values (e.g. {\"source\": \"app.log\"}).\n"
         "5. A task's title and description must describe what its agent actually does (see the agent "
         "descriptions). Never name a task after work its agent cannot do. Do not give one agent several "
         "tasks that repeat the same work.\n"
@@ -124,6 +138,7 @@ def build_messages(objective: str, dataset_csv: str | None, view: CapabilityView
         "rationale exactly which parts were left out and why."
     )
     user = (f"Objective: {objective}\n\nDataset: {describe_dataset(dataset_csv)}\n\n"
+            f"Artifacts:\n{describe_artifacts(artifacts)}\n\n"
             f"Available agents:\n{_agents_block(view)}")
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
@@ -131,7 +146,8 @@ def build_messages(objective: str, dataset_csv: str | None, view: CapabilityView
 def draft_to_spec(objective: str, draft: PlanDraft, model: str) -> PlanSpec:
     tasks = [TaskSpec(key=t.key, title=t.title, description=t.description,
                       required_capabilities=t.required_capabilities, depends_on=t.depends_on,
-                      inputs={name: InputRef(ref=ref) for name, ref in t.input_refs.items()}, optional=t.optional)
+                      inputs={**t.input_values, **{name: InputRef(ref=ref) for name, ref in t.input_refs.items()}},
+                      optional=t.optional)
              for t in draft.tasks]
     return PlanSpec(objective=objective, tasks=tasks, planner="llm", model=model, rationale=draft.rationale)
 
@@ -146,11 +162,11 @@ class LLMPlanner:
         self.max_rounds = max_rounds  # first attempt + one repair
 
     async def plan(self, objective: str, dataset_csv: str | None, view: CapabilityView,
-                   attempts: list[dict[str, Any]]) -> PlanSpec:
+                   attempts: list[dict[str, Any]], artifacts: dict[str, str] | None = None) -> PlanSpec:
         """Return a plan with no issues, or raise INVALID_PLAN / the gateway's error."""
         if not view.runnable_agents:
             raise EAOSError(ErrorCode.INVALID_PLAN, "no runnable agents are registered", retryable=False)
-        messages = build_messages(objective, dataset_csv, view)
+        messages = build_messages(objective, dataset_csv, view, artifacts)
         issues: list[str] = []
         for round_no in range(1, self.max_rounds + 1):
             result = await self.gateway.generate(messages, schema=PlanDraft, purpose="planning", temperature=0.1)
@@ -176,9 +192,10 @@ class LLMPlanner:
 
 
 async def plan_objective(objective: str, dataset_csv: str | None, *, mode: PlannerMode, view: CapabilityView,
-                         gateway: LLMGateway | None) -> PlanningOutcome:
+                         gateway: LLMGateway | None, artifacts: dict[str, str] | None = None) -> PlanningOutcome:
     with otel.tracer().start_as_current_span("eaos.plan", attributes={"eaos.planner_requested": mode}) as span:
-        outcome = await _plan_objective(objective, dataset_csv, mode=mode, view=view, gateway=gateway)
+        outcome = await _plan_objective(objective, dataset_csv, mode=mode, view=view, gateway=gateway,
+                                        artifacts=artifacts)
         span.set_attributes({"eaos.planner_used": outcome.planner_used, "eaos.rounds": len(outcome.attempts),
                              "eaos.tasks": len(outcome.plan.tasks), "eaos.warnings": len(outcome.warnings),
                              "eaos.fallback": outcome.fallback_reason is not None})
@@ -186,13 +203,13 @@ async def plan_objective(objective: str, dataset_csv: str | None, *, mode: Plann
 
 
 async def _plan_objective(objective: str, dataset_csv: str | None, *, mode: PlannerMode, view: CapabilityView,
-                          gateway: LLMGateway | None) -> PlanningOutcome:
+                          gateway: LLMGateway | None, artifacts: dict[str, str] | None = None) -> PlanningOutcome:
     attempts: list[dict[str, Any]] = []
     if mode in ("auto", "llm"):
         try:
             if gateway is None:
                 raise EAOSError(ErrorCode.PROVIDER_UNAVAILABLE, "no model gateway configured", retryable=False)
-            spec = await LLMPlanner(gateway).plan(objective, dataset_csv, view, attempts)
+            spec = await LLMPlanner(gateway).plan(objective, dataset_csv, view, attempts, artifacts)
             return PlanningOutcome(spec, mode, "llm", attempts=attempts)
         except EAOSError as exc:
             if mode == "llm":
@@ -201,7 +218,7 @@ async def _plan_objective(objective: str, dataset_csv: str | None, *, mode: Plan
             logger.warning("LLM planning failed; using rule planner", extra={"reason": reason[:300]})
     else:
         reason = None
-    spec = rule_planner.plan_spec(objective, dataset_csv)
+    spec = rule_planner.plan_spec(objective, dataset_csv, list((artifacts or {}).keys()))
     return PlanningOutcome(spec, mode, "rule", fallback_reason=reason, warnings=check_plan(spec, view),
                            attempts=attempts)
 

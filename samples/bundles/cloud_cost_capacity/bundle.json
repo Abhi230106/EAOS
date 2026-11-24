@@ -1,0 +1,11 @@
+{
+  "title": "Cloud cost and capacity review",
+  "objective": "Review our cloud costs and forecast capacity: what is driving spend and what will run out first",
+  "ground_truth": [
+    "data-warehouse spike on 2026-10-12",
+    "compute up ~45% in the second half",
+    "untagged idle GPU i-orphan-gpu costing $96/day",
+    "db-primary-disk reaches 85% in roughly 10 days; others flat/noisy"
+  ],
+  "synthetic": true
+}

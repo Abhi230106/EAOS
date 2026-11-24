@@ -1,0 +1,12 @@
+{
+  "name": "payments-console",
+  "version": "1.4.0",
+  "dependencies": {
+    "react": "18.3.1",
+    "lodash": "^4.17.15",
+    "axios": "1.7.9"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}

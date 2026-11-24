@@ -19,6 +19,7 @@ class RunCreate(BaseModel):
     objective: str | None = Field(default=None, min_length=1, max_length=2000)
     planner: Literal["auto", "llm", "rule"] = "auto"
     dataset_csv: str | None = Field(default=None, description="Optional CSV text made available to agents")
+    artifacts: dict[str, str] | None = Field(default=None, description="Named text inputs: file name -> content")
     max_parallel: int | None = Field(default=None, ge=1, le=32)
     weights: SelectionWeights | None = Field(default=None, description="Override the ranking weights for this run")
 
@@ -32,6 +33,7 @@ class RunCreate(BaseModel):
 class PlanRequest(BaseModel):
     objective: str = Field(min_length=1, max_length=2000)
     dataset_csv: str | None = None
+    artifacts: dict[str, str] | None = None
     planner: Literal["auto", "llm", "rule"] = "auto"
 
 

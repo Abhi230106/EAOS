@@ -1,0 +1,12 @@
+{
+  "title": "Quarterly access review (as of 2026-11-25)",
+  "objective": "Run our quarterly access review on the IAM export",
+  "ground_truth": [
+    "dormant: dave (since 2026-03-02); never logged in: frank",
+    "admin without MFA: carol",
+    "SoD conflicts: bob (prod-deployer + change-approver), grace (payments-admin + payments-auditor)",
+    "terminated but active: erin",
+    "privileged service account: svc-ci"
+  ],
+  "synthetic": true
+}

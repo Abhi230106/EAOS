@@ -1,0 +1,14 @@
+{
+  "title": "Payments release 1.5.0 readiness",
+  "objective": "Check if the payments release is ready to ship: tests, dependencies, secrets, code quality, API changes and change risk, then decide go or no-go",
+  "ground_truth": [
+    "2 failing tests (test_currency_rounding, test_refund_idempotency); flaky: test_retry_backoff",
+    "vulnerable: requests==2.25.0 (HIGH), pyyaml==5.3.1 (CRITICAL); lodash unpinned so unverifiable",
+    "secrets in config.py: password in DB URL, AWS key, high-entropy webhook secret",
+    "charge() complexity > 10, uses eval, bare except, mutable defaults",
+    "API: removed response field, new required request field, removed /refunds; only a minor bump 1.4.0 -> 1.5.0",
+    "hotspot payments/charge.py; one wide, untested refactor commit",
+    "expected decision: NO-GO"
+  ],
+  "synthetic": true
+}

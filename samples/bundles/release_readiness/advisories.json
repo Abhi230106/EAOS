@@ -1,0 +1,56 @@
+{
+  "advisories": [
+    {
+      "id": "DEMO-2026-0101",
+      "package": "requests",
+      "ecosystem": "PyPI",
+      "severity": "HIGH",
+      "summary": "Proxy credentials leaked on redirect (demo advisory)",
+      "affected": [
+        {
+          "introduced": "2.3.0",
+          "fixed": "2.31.0"
+        }
+      ]
+    },
+    {
+      "id": "DEMO-2026-0102",
+      "package": "pyyaml",
+      "ecosystem": "PyPI",
+      "severity": "CRITICAL",
+      "summary": "Arbitrary code execution in full_load (demo advisory)",
+      "affected": [
+        {
+          "introduced": "0",
+          "fixed": "5.4"
+        }
+      ]
+    },
+    {
+      "id": "DEMO-2026-0103",
+      "package": "lodash",
+      "ecosystem": "npm",
+      "severity": "HIGH",
+      "summary": "Prototype pollution (demo advisory)",
+      "affected": [
+        {
+          "introduced": "0",
+          "fixed": "4.17.21"
+        }
+      ]
+    },
+    {
+      "id": "DEMO-2026-0104",
+      "package": "axios",
+      "ecosystem": "npm",
+      "severity": "MEDIUM",
+      "summary": "SSRF via absolute URL (demo advisory)",
+      "affected": [
+        {
+          "introduced": "1.0.0",
+          "fixed": "1.7.4"
+        }
+      ]
+    }
+  ]
+}

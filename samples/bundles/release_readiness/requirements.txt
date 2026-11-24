@@ -1,0 +1,7 @@
+# service dependencies
+flask>=2.0
+requests==2.25.0
+pyyaml==5.3.1
+sqlalchemy==2.0.48
+gunicorn==23.0.0
+pydantic==2.11.10

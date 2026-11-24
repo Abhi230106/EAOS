@@ -48,9 +48,10 @@ async def create_run(body: RunCreate, session: AsyncSession = Depends(get_sessio
         assert body.objective is not None
         view = await capability_view(session, agent_catalog)
         outcome = await plan_objective(body.objective, body.dataset_csv, mode=body.planner, view=view,
-                                       gateway=gateway)
+                                       gateway=gateway, artifacts=body.artifacts)
         plan, planning = outcome.plan, outcome.summary()
-    run = await run_manager.submit(plan, dataset_csv=body.dataset_csv, max_parallel=body.max_parallel,
+    run = await run_manager.submit(plan, dataset_csv=body.dataset_csv, artifacts=body.artifacts,
+                                   max_parallel=body.max_parallel,
                                    weights=body.weights, planning=planning)
     return await _run_out(session, run.id)
 
@@ -60,7 +61,8 @@ async def make_plan(body: PlanRequest, session: AsyncSession = Depends(get_sessi
                     gateway: LLMGateway = Depends(get_llm_gateway)):
     """Plan an objective without running it: the plan, which planner produced it, and any issues."""
     view = await capability_view(session, agent_catalog)
-    outcome = await plan_objective(body.objective, body.dataset_csv, mode=body.planner, view=view, gateway=gateway)
+    outcome = await plan_objective(body.objective, body.dataset_csv, mode=body.planner, view=view, gateway=gateway,
+                                   artifacts=body.artifacts)
     return PlanOut(plan=outcome.plan, **outcome.summary())
 
 

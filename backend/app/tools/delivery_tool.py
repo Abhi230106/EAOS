@@ -13,6 +13,12 @@ from app.tools.sre_tool import iso, parse_ts, read_csv
 
 _TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|spec)(/|$)|(_test|\.test|\.spec|test_)[^/]*$", re.I)
 _NUMSTAT = re.compile(r"^(\d+|-)\t(\d+|-)\t(.+)$")
+_NOT_CODE = re.compile(r"\.(md|rst|txt|lock|json|ya?ml|toml|ini|cfg|csv|svg|png|jpe?g|gif)$|(^|/)(LICENSE|CHANGELOG)",
+                       re.I)
+
+
+def _is_code(path: str) -> bool:
+    return not _is_test(path) and not _NOT_CODE.search(path)
 
 
 def _is_test(path: str) -> bool:
@@ -88,19 +94,19 @@ class DeliveryTool:
                 s["deleted"] += f["deleted"]
                 if c["author"]:
                     s["authors"].add(c["author"])
-        ranked = sorted(((p, s["commits"] * (s["added"] + s["deleted"])) for p, s in files.items() if not _is_test(p)),
+        ranked = sorted(((p, s["commits"] * (s["added"] + s["deleted"])) for p, s in files.items() if _is_code(p)),
                         key=lambda x: -x[1])
         n_hot = max(1, round(len(ranked) * hotspot_top_share)) if ranked else 0
         hotspot_paths = {p for p, score in ranked[:n_hot] if score > 0}
         hotspots = [{"path": p, "commits": files[p]["commits"], "churn": files[p]["added"] + files[p]["deleted"],
                      "score": score, "authors": len(files[p]["authors"])} for p, score in ranked[:10]]
         single_owner = sorted((p for p, s in files.items() if len(s["authors"]) == 1 and s["commits"] >= 3
-                               and not _is_test(p)), key=lambda p: -files[p]["commits"])
+                               and _is_code(p)), key=lambda p: -files[p]["commits"])
 
         risky = []
         for c in commits:
             churn = sum(f["added"] + f["deleted"] for f in c["files"])
-            src = [f for f in c["files"] if not _is_test(f["path"])]
+            src = [f for f in c["files"] if _is_code(f["path"])]
             tests = [f for f in c["files"] if _is_test(f["path"])]
             flags = []
             if churn > large_change_lines:
@@ -125,7 +131,9 @@ class DeliveryTool:
             "total_churn": sum(s["added"] + s["deleted"] for s in files.values()),
             "hotspots": hotspots, "single_owner_files": single_owner[:15],
             "risky_commits": risky, "high_risk_commits": sum(1 for r in risky if r["risk"] == "high"),
-            "method": {"hotspot": f"commit count x churn per non-test file; top {int(hotspot_top_share * 100)}% are hotspots",
+            "method": {"scope": "hotspots, ownership and the no-test rule consider source files only (tests, docs, "
+                                "configs and lock files excluded)",
+                       "hotspot": f"commit count x churn per source file; top {int(hotspot_top_share * 100)}% are hotspots",
                        "risk": "flags: large change, wide change, touches hotspot, source without test changes "
                                "(>50 lines); 2+ flags = high, 1 = medium",
                        "single_owner": "non-test files with >= 3 commits, all by one author (knowledge concentration)"},
@@ -237,6 +245,12 @@ class DeliveryTool:
         lead_h = [(d["_at"] - d["_commit"]).total_seconds() / 3600 for d in ok if d["_commit"]]
         failed = [d for d in deploys if d["status"] != "success" or d["_incident"]]
         cfr = len(failed) / len(deploys)
+        per_service = {}
+        for svc in sorted({d["service"] for d in deploys}):
+            ds = [d for d in deploys if d["service"] == svc]
+            fs = [d for d in ds if d["status"] != "success" or d["_incident"]]
+            per_service[svc] = {"deployments": len(ds), "failed_changes": len(fs),
+                                "change_failure_rate": round(len(fs) / len(ds), 4)}
 
         restore_h: list[float] = []
         restore_source = None
@@ -275,6 +289,7 @@ class DeliveryTool:
             "deployment_frequency": {"per_day": round(per_day, 3), "per_week": round(per_day * 7, 2), "band": freq_band},
             "lead_time_hours": {"p50": lt50, "p90": _pct(lead_h, 0.9), "samples": len(lead_h),
                                 "band": band(lt50, [(1, "elite"), (24 * 7, "high"), (24 * 30 * 6, "medium")], "low")},
+            "per_service": per_service,
             "change_failure_rate": {"rate": round(cfr, 4), "failed_changes": len(failed),
                                     "band": band(cfr, [(0.15, "elite"), (0.30, "high"), (0.45, "medium")], "low")},
             "time_to_restore_hours": {"p50": mttr, "samples": len(restore_h), "source": restore_source,

@@ -1,0 +1,8 @@
+{
+  "title": "Design doc: retry and idempotency",
+  "objective": "Summarize the design document",
+  "ground_truth": [
+    "model-generated summary; key facts: idempotency keys kept 24 h, backoff 200 ms -> 5 s, max 4 attempts, 41 duplicate charges in the incident, 30-day grace period, 3 rollout phases"
+  ],
+  "synthetic": true
+}

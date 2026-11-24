@@ -1,0 +1,10 @@
+{
+  "title": "Payments outage on 2026-11-20",
+  "objective": "Investigate the payments outage: analyse the logs and SLOs, find which change caused it and draft a postmortem",
+  "ground_truth": [
+    "payments-api error burst ~10:42-10:50 (upstream timeouts, pool exhausted)",
+    "payments-api breaches the 99.9% SLO (errors spike 10:40-10:50); search-api within budget",
+    "top candidate cause: deploy D-1043 (4 min before onset, same service)"
+  ],
+  "synthetic": true
+}

@@ -1,0 +1,307 @@
+commit 72775666ffa642399cf342ca060bb5253e1c26d3
+Author: Lee Park <lee@example.com>
+Date:   Thu Oct 01 19:00:00 2026 +0000
+
+    Change 0
+
+13	22	payments/charge.py
+9	23	tests/test_charge.py
+
+commit 14646e57e3b99c58cae64fa6587c2e15e0ed9827
+Author: Mira Shah <mira@example.com>
+Date:   Fri Oct 02 21:00:00 2026 +0000
+
+    Change 1
+
+19	1	payments/refund.py
+
+commit 8d4fc201ee9d4b092ddbd20899e47610f9e20aa7
+Author: Omar Ali <omar@example.com>
+Date:   Sat Oct 03 13:00:00 2026 +0000
+
+    Change 2
+
+45	23	payments/charge.py
+
+commit e1a14b1b93bfbb8b0c6695ffe232a3dab54705e4
+Author: Lee Park <lee@example.com>
+Date:   Sun Oct 04 08:00:00 2026 +0000
+
+    Change 3
+
+39	8	payments/charge.py
+
+commit 1c8fb400d98d0c6c2e37499e30ac8b566be8a4d7
+Author: Mira Shah <mira@example.com>
+Date:   Sun Oct 04 23:00:00 2026 +0000
+
+    Change 4
+
+39	16	payments/charge.py
+48	24	tests/test_charge.py
+
+commit 55b650d19cc14e74539129deb2c9612d0fa8f642
+Author: Lee Park <lee@example.com>
+Date:   Mon Oct 05 23:00:00 2026 +0000
+
+    Change 5
+
+13	12	payments/models.py
+
+commit f4c0c5f7f462ea71dee6ea94c7f6cc42e69660c3
+Author: Lee Park <lee@example.com>
+Date:   Tue Oct 06 14:00:00 2026 +0000
+
+    Change 6
+
+43	16	payments/charge.py
+
+commit b11f86fdaae15479454649d7d3420229478f0226
+Author: Mira Shah <mira@example.com>
+Date:   Wed Oct 07 00:00:00 2026 +0000
+
+    Change 7
+
+29	1	payments/refund.py
+
+commit ecd21a066b5ce807084279a7e6b6ab9e88252173
+Author: Omar Ali <omar@example.com>
+Date:   Wed Oct 07 16:00:00 2026 +0000
+
+    Change 8
+
+18	16	payments/charge.py
+20	16	tests/test_charge.py
+
+commit 2f52d9feea9d5b1aeca9c6d0a93748e465b38268
+Author: Lee Park <lee@example.com>
+Date:   Thu Oct 08 11:00:00 2026 +0000
+
+    Change 9
+
+38	11	payments/models.py
+
+commit 987b806393561ca94c1d10fb0673b6899524df28
+Author: Lee Park <lee@example.com>
+Date:   Fri Oct 09 05:00:00 2026 +0000
+
+    Change 10
+
+37	17	payments/charge.py
+
+commit 873ac894e6328b8bac594e8dc1ee8e466ef802a4
+Author: Omar Ali <omar@example.com>
+Date:   Sat Oct 10 03:00:00 2026 +0000
+
+    Change 11
+
+7	2	api/routes.py
+
+commit 671e1ba7c7fe874f6e87c7ad193bf4905b0f2264
+Author: Lee Park <lee@example.com>
+Date:   Sat Oct 10 23:00:00 2026 +0000
+
+    Change 12
+
+5	6	payments/charge.py
+34	7	tests/test_charge.py
+
+commit 3185844be53f83ae757fb2dc18b88a0201bae140
+Author: Mira Shah <mira@example.com>
+Date:   Sun Oct 11 17:00:00 2026 +0000
+
+    Change 13
+
+3	17	payments/refund.py
+
+commit 5b71fe54e8e6fb63540aaf632dc989fa596128ba
+Author: Omar Ali <omar@example.com>
+Date:   Mon Oct 12 11:00:00 2026 +0000
+
+    Change 14
+
+42	6	payments/charge.py
+
+commit cbc0946a2274bc0889136a4f1014e043097735a2
+Author: Lee Park <lee@example.com>
+Date:   Tue Oct 13 07:00:00 2026 +0000
+
+    Change 15
+
+43	23	README.md
+
+commit 31ef0e2b0d55e82319db0e85b1934e02a7d3f207
+Author: Mira Shah <mira@example.com>
+Date:   Tue Oct 13 19:00:00 2026 +0000
+
+    Change 16
+
+28	3	payments/charge.py
+54	4	tests/test_charge.py
+
+commit 7f9fc5181ebc9c78d8b666690b10704b75e84e10
+Author: Omar Ali <omar@example.com>
+Date:   Wed Oct 14 19:00:00 2026 +0000
+
+    Change 17
+
+35	4	core/config.py
+
+commit dbbc53f0be61b28daf11119efdc4cef148c1a136
+Author: Lee Park <lee@example.com>
+Date:   Thu Oct 15 19:00:00 2026 +0000
+
+    Change 18
+
+32	15	payments/charge.py
+
+commit f46a74c75a90e2a8b6ce5b32a4ad317d10dc75a4
+Author: Mira Shah <mira@example.com>
+Date:   Sat Oct 17 00:00:00 2026 +0000
+
+    Change 19
+
+9	25	README.md
+
+commit 2fd428a304a810a61e965e16f1569c7f4245f37c
+Author: Lee Park <lee@example.com>
+Date:   Sun Oct 18 01:00:00 2026 +0000
+
+    Change 20
+
+34	11	payments/charge.py
+42	2	tests/test_charge.py
+
+commit 98cdf3a0b12c06efa1072b942bdf7af418e56a86
+Author: Lee Park <lee@example.com>
+Date:   Sun Oct 18 17:00:00 2026 +0000
+
+    Change 21
+
+46	8	api/routes.py
+
+commit 5a2ef54230c98714f7961ec1139155330ab7cd8b
+Author: Mira Shah <mira@example.com>
+Date:   Mon Oct 19 04:00:00 2026 +0000
+
+    Change 22
+
+45	3	payments/charge.py
+
+commit 116a7f93ddbf0bfa7c942a454144486d88cf9063
+Author: Omar Ali <omar@example.com>
+Date:   Mon Oct 19 16:00:00 2026 +0000
+
+    Change 23
+
+3	8	payments/refund.py
+
+commit 352cb3f79e525384784f573494b748dd18ec3439
+Author: Lee Park <lee@example.com>
+Date:   Tue Oct 20 22:00:00 2026 +0000
+
+    Change 24
+
+27	11	payments/charge.py
+9	23	tests/test_charge.py
+
+commit 60b4851e3cd9d6d909ccd8ac2e2f9859d58b00f8
+Author: Lee Park <lee@example.com>
+Date:   Wed Oct 21 20:00:00 2026 +0000
+
+    Change 25
+
+56	19	README.md
+
+commit a2911ef87d7013d0c0f49d5734053ac43486fb0e
+Author: Omar Ali <omar@example.com>
+Date:   Thu Oct 22 03:00:00 2026 +0000
+
+    Change 26
+
+26	1	payments/charge.py
+
+commit 40fcb56c76e6f6406b5c8312b7d7b96db056f1be
+Author: Lee Park <lee@example.com>
+Date:   Fri Oct 23 09:00:00 2026 +0000
+
+    Change 27
+
+58	7	payments/refund.py
+
+commit aa6efcd2ee48c23c10b15630ec276fed442a928d
+Author: Mira Shah <mira@example.com>
+Date:   Fri Oct 23 18:00:00 2026 +0000
+
+    Change 28
+
+38	5	payments/charge.py
+13	20	tests/test_charge.py
+
+commit 9a89d375288a23d67faea63707acb4d20e89b7ad
+Author: Omar Ali <omar@example.com>
+Date:   Sat Oct 24 10:00:00 2026 +0000
+
+    Change 29
+
+4	15	payments/models.py
+
+commit 010aa95dc4bf5f5fc42aacb846ee62ba07a3fb45
+Author: Lee Park <lee@example.com>
+Date:   Sun Oct 25 14:00:00 2026 +0000
+
+    Refactor payment pipeline
+
+87	77	payments/charge.py
+89	76	payments/refund.py
+128	75	payments/models.py
+77	65	api/routes.py
+103	53	api/schemas.py
+61	68	core/config.py
+137	33	README.md
+82	90	payments/ledger.py
+106	55	payments/fx.py
+125	53	payments/limits.py
+84	53	api/admin.py
+95	87	core/flags.py
+
+commit 7eeb78cd82866a08cb4886d9d6b65e9a59105567
+Author: Mira Shah <mira@example.com>
+Date:   Mon Oct 26 01:00:00 2026 +0000
+
+    Change 31
+
+33	4	core/config.py
+
+commit dfcbc0be57e16c0967dd89297fc6f8f830c47893
+Author: Omar Ali <omar@example.com>
+Date:   Tue Oct 27 00:00:00 2026 +0000
+
+    Change 32
+
+58	24	payments/charge.py
+6	12	tests/test_charge.py
+
+commit 2968601bb4fc898e31eaaffa86c07018a7e08aec
+Author: Lee Park <lee@example.com>
+Date:   Wed Oct 28 03:00:00 2026 +0000
+
+    Change 33
+
+5	12	payments/charge.py
+
+commit f8318a31864060c38486846b0de7f5463c66f18b
+Author: Mira Shah <mira@example.com>
+Date:   Wed Oct 28 19:00:00 2026 +0000
+
+    Change 34
+
+56	4	payments/charge.py
+
+commit 9930f2d0f3e4556bdd5a1eee5cacd7378ec48774
+Author: Lee Park <lee@example.com>
+Date:   Thu Oct 29 07:00:00 2026 +0000
+
+    Change 35
+
+35	10	payments/charge.py
