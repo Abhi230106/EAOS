@@ -51,6 +51,10 @@ class Settings(BaseSettings):
     LLM_CLOUD_PRICE_IN_PER_MTOK: float | None = Field(default=None, ge=0)
     LLM_CLOUD_PRICE_OUT_PER_MTOK: float | None = Field(default=None, ge=0)
 
+    # OpenTelemetry tracing: none | console | otlp (OTLP/HTTP; endpoint via OTEL_EXPORTER_OTLP_ENDPOINT)
+    OTEL_EXPORTER: Literal["none", "console", "otlp"] = "none"
+    OTEL_SERVICE_NAME: str = "eaos"
+
     # Comma-separated in the environment, e.g. CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
     CORS_ORIGINS: Annotated[list[str], NoDecode] = [
         "http://localhost:5173",

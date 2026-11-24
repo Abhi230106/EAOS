@@ -11,7 +11,9 @@ from app.api.v1.agents import router as v1_agents_router
 from app.api.v1.runs import router as v1_runs_router
 from app.api.v1.selection import router as v1_selection_router
 from app.api.v1.llm import router as v1_llm_router
+from app.api.v1.stream import router as v1_stream_router
 from app.llm.gateway import close_llm_gateway
+from app.telemetry import otel
 from app.agents.builtin import builtin_agents
 from app.db.session import get_sessionmaker
 from app.registry.catalog import agent_catalog
@@ -55,11 +57,13 @@ async def lifespan(app: FastAPI):
         if agent_catalog.get(agent.id) is None:
             agent_catalog.add(agent)
     logger.info("agents registered", extra={"agent_count": len(agent_registry.list_agents())})
+    otel.configure()
     await _sync_registry()
     await _recover_runs()
     yield
     await run_manager.shutdown()  # cancels in-flight runs and records why
     await close_llm_gateway()
+    otel.shutdown()
     await dispose_engine()
 
 app = FastAPI(
@@ -86,6 +90,7 @@ app.include_router(v1_agents_router, prefix="/api/v1")
 app.include_router(v1_runs_router, prefix="/api/v1")
 app.include_router(v1_selection_router, prefix="/api/v1")
 app.include_router(v1_llm_router, prefix="/api/v1")
+app.include_router(v1_stream_router, prefix="/api/v1")
 
 if __name__ == "__main__":
     import uvicorn

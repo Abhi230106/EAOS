@@ -30,6 +30,7 @@ from app.core.errors import EAOSError, ErrorCode
 from app.core.logging import get_logger
 from app.llm.gateway import LLMGateway
 from app.planning.rule_planner import rule_planner
+from app.telemetry import otel
 
 logger = get_logger(__name__)
 
@@ -176,6 +177,16 @@ class LLMPlanner:
 
 async def plan_objective(objective: str, dataset_csv: str | None, *, mode: PlannerMode, view: CapabilityView,
                          gateway: LLMGateway | None) -> PlanningOutcome:
+    with otel.tracer().start_as_current_span("eaos.plan", attributes={"eaos.planner_requested": mode}) as span:
+        outcome = await _plan_objective(objective, dataset_csv, mode=mode, view=view, gateway=gateway)
+        span.set_attributes({"eaos.planner_used": outcome.planner_used, "eaos.rounds": len(outcome.attempts),
+                             "eaos.tasks": len(outcome.plan.tasks), "eaos.warnings": len(outcome.warnings),
+                             "eaos.fallback": outcome.fallback_reason is not None})
+        return outcome
+
+
+async def _plan_objective(objective: str, dataset_csv: str | None, *, mode: PlannerMode, view: CapabilityView,
+                          gateway: LLMGateway | None) -> PlanningOutcome:
     attempts: list[dict[str, Any]] = []
     if mode in ("auto", "llm"):
         try:

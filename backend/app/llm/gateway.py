@@ -30,6 +30,7 @@ from app.core.config import settings
 from app.core.errors import EAOSError, ErrorCode
 from app.core.logging import get_logger
 from app.llm.providers import Completion, OllamaProvider, OpenAICompatibleProvider, Provider
+from app.telemetry import otel
 
 logger = get_logger(__name__)
 
@@ -103,6 +104,29 @@ class LLMGateway:
                        purpose: str = "general", temperature: float = 0.2, timeout: float | None = None,
                        max_attempts: int | None = None, run_id: uuid.UUID | None = None,
                        run_task_id: uuid.UUID | None = None) -> LLMResult:
+        with otel.tracer().start_as_current_span("eaos.llm.generate", attributes={
+                "gen_ai.system": provider or self.default_provider, "eaos.purpose": purpose}) as span:
+            try:
+                result = await self._generate(messages, schema=schema, json_mode=json_mode, provider=provider,
+                                              model=model, purpose=purpose, temperature=temperature, timeout=timeout,
+                                              max_attempts=max_attempts, run_id=run_id, run_task_id=run_task_id)
+            except EAOSError as exc:
+                span.set_attribute("eaos.error_code", exc.code.value)
+                otel.mark(span, False, exc.message[:200])
+                raise
+            span.set_attributes({"gen_ai.request.model": result.model, "eaos.calls": result.attempts,
+                                 "eaos.latency_ms": result.latency_ms})
+            if result.tokens_in is not None:
+                span.set_attribute("gen_ai.usage.input_tokens", result.tokens_in)
+            if result.tokens_out is not None:
+                span.set_attribute("gen_ai.usage.output_tokens", result.tokens_out)
+            otel.mark(span, True)
+            return result
+
+    async def _generate(self, messages: list[dict[str, str]], *, schema: type[BaseModel] | None, json_mode: bool,
+                        provider: str | None, model: str | None, purpose: str, temperature: float,
+                        timeout: float | None, max_attempts: int | None, run_id: uuid.UUID | None,
+                        run_task_id: uuid.UUID | None) -> LLMResult:
         p = self.provider(provider)
         model = model or p.default_model
         if not model:

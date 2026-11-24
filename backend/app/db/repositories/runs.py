@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.contracts.enums import RunState, TaskState, can_transition
 from app.contracts.plan import InputRef, PlanSpec
 from app.core.errors import EAOSError, ErrorCode
+from app.telemetry.bus import mark_pending
 from app.db.models import (
     ContextEntryRow, ExecutionEventRow, RunRow, RunTaskRow, SelectionDecisionRow, TaskAttemptRow,
 )
@@ -159,7 +160,16 @@ class RunRepository:
         self.session.add(event)
         await self.session.flush()
         await self.session.refresh(event, attribute_names=["seq", "created_at"])
+        mark_pending(self.session.info, run_id)  # stream listeners are woken after commit
         return event
+
+    async def events_since(self, after_seq: int = 0, *, run_id: uuid.UUID | None = None,
+                           limit: int = 500) -> Sequence[ExecutionEventRow]:
+        """Events with seq > after_seq, for one run or (run_id=None) all runs, in seq order."""
+        stmt = select(ExecutionEventRow).where(ExecutionEventRow.seq > after_seq)
+        if run_id is not None:
+            stmt = stmt.where(ExecutionEventRow.run_id == run_id)
+        return (await self.session.execute(stmt.order_by(ExecutionEventRow.seq).limit(limit))).scalars().all()
 
     async def events_after(self, run_id: uuid.UUID, after_seq: int = 0, *, limit: int = 500) -> Sequence[ExecutionEventRow]:
         stmt = (select(ExecutionEventRow)

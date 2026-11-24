@@ -48,6 +48,7 @@ from app.db.session import get_sessionmaker
 from app.registry.catalog import AgentCatalog, agent_catalog
 from app.runtime.context import ScopedTools, TaskContext, resolve_path
 from app.selection.selector import select_agent
+from app.telemetry import otel
 from app.tools.fabric import tool_fabric
 
 logger = get_logger(__name__)
@@ -202,15 +203,20 @@ class RunManager:
     # ============================================================ run driver
     async def _drive(self, run_id: uuid.UUID, compiled: CompiledPlan, max_parallel: int,
                      handle: _RunHandle) -> None:
-        try:
-            await self._drive_inner(run_id, compiled, max_parallel, handle)
-        except Exception as exc:  # noqa: BLE001 — never leave a run silently RUNNING
-            logger.exception("run driver crashed", extra={"run_id": str(run_id)})
-            with suppress(Exception):
-                await self._settle_orphan(run_id, RunState.FAILED, f"internal error: {type(exc).__name__}: {exc}")
+        attrs = {"eaos.run_id": str(run_id), "eaos.planner": compiled.plan.planner,
+                 "eaos.task_count": len(compiled.plan.tasks), "eaos.max_parallel": max_parallel}
+        with otel.tracer().start_as_current_span("eaos.run", attributes=attrs) as span:
+            try:
+                await self._drive_inner(run_id, compiled, max_parallel, handle, span)
+            except Exception as exc:  # noqa: BLE001 — never leave a run silently RUNNING
+                logger.exception("run driver crashed", extra={"run_id": str(run_id)})
+                span.record_exception(exc)
+                otel.mark(span, False, "run driver crashed")
+                with suppress(Exception):
+                    await self._settle_orphan(run_id, RunState.FAILED, f"internal error: {type(exc).__name__}: {exc}")
 
     async def _drive_inner(self, run_id: uuid.UUID, compiled: CompiledPlan, max_parallel: int,
-                           handle: _RunHandle) -> None:
+                           handle: _RunHandle, span: Any) -> None:
         specs = {t.key: t for t in compiled.plan.tasks}
         states: dict[str, TaskState] = {k: TaskState.PENDING for k in specs}
         slots = asyncio.Semaphore(max_parallel)
@@ -218,7 +224,8 @@ class RunManager:
         async with self._session() as s:
             repo = RunRepository(s)
             await repo.set_run_state(run_id, RunState.RUNNING)
-            await repo.append_event(run_id, "RUN_STARTED", "run started")
+            await repo.append_event(run_id, "RUN_STARTED", "run started",
+                                    payload={"trace_id": otel.trace_id_hex(span)})
             await s.commit()
 
         running: dict[asyncio.Task, str] = {}
@@ -267,6 +274,10 @@ class RunManager:
             await repo.append_event(run_id, "RUN_FINISHED", f"run finished: {final.value}",
                                     payload={"state": final.value, "task_states": counts})
             await s.commit()
+        span.set_attribute("eaos.run_state", final.value)
+        for st, n in counts.items():
+            span.set_attribute(f"eaos.tasks.{st.lower()}", n)
+        otel.mark(span, final in (RunState.SUCCEEDED, RunState.PARTIALLY_SUCCEEDED), final.value)
         logger.info("run finished", extra={"run_id": str(run_id), "state": final.value})
 
     @staticmethod
@@ -305,11 +316,16 @@ class RunManager:
     # =========================================================== task driver
     async def _run_task(self, run_id: uuid.UUID, key: str, slots: asyncio.Semaphore,
                         cancel: asyncio.Event) -> TaskState:
-        try:
-            return await self._run_task_inner(run_id, key, slots, cancel)
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("task driver crashed", extra={"run_id": str(run_id), "task": key})
-            return await self._force_fail(run_id, key, f"internal error: {type(exc).__name__}: {exc}")
+        with otel.tracer().start_as_current_span("eaos.task", attributes={"eaos.task_key": key}) as span:
+            try:
+                state = await self._run_task_inner(run_id, key, slots, cancel)
+            except Exception as exc:  # noqa: BLE001
+                logger.exception("task driver crashed", extra={"run_id": str(run_id), "task": key})
+                span.record_exception(exc)
+                state = await self._force_fail(run_id, key, f"internal error: {type(exc).__name__}: {exc}")
+            span.set_attribute("eaos.task_state", state.value)
+            otel.mark(span, state == TaskState.SUCCEEDED, state.value)
+            return state
 
     async def _run_task_inner(self, run_id: uuid.UUID, key: str, slots: asyncio.Semaphore,
                               cancel: asyncio.Event) -> TaskState:
@@ -341,8 +357,14 @@ class RunManager:
                     ErrorCode.INVALID_INPUT, f"upstream output has no field '{missing.args[0]}'", False))
 
             weights = SelectionWeights(**run.options["weights"]) if run.options.get("weights") else None
-            sel = await select_agent(s, self._catalog, list(task.required_capabilities),
-                                     weights=weights, in_flight=self.in_flight)
+            with otel.tracer().start_as_current_span("eaos.select") as sel_span:
+                sel = await select_agent(s, self._catalog, list(task.required_capabilities),
+                                         weights=weights, in_flight=self.in_flight)
+                sel_span.set_attributes({"eaos.capabilities": list(task.required_capabilities),
+                                         "eaos.eligible": len(sel.ranked), "eaos.rejected": len(sel.rejected),
+                                         "eaos.agent": sel.chosen_key or "",
+                                         "eaos.score": sel.ranked[0]["score"] if sel.ranked else 0.0})
+                otel.mark(sel_span, sel.agent is not None, "no eligible agent")
             await repo.record_selection(task, attempt_no=task.attempt_count + 1,
                                         chosen_agent_id=sel.row.id if sel.row else None,
                                         weights=sel.weights, ranked=sel.ranked, rejected=sel.rejected)
@@ -396,7 +418,13 @@ class RunManager:
                               tools=ScopedTools(self._tools, contract.permitted_tools),
                               task_id=task_id, objective=objective, unavailable_inputs=unavailable,
                               llm=self._gateway())
-            out = await self._attempt(agent, ctx, timeout, cancel)
+            with otel.tracer().start_as_current_span("eaos.attempt", attributes={
+                    "eaos.agent": contract.agent_id, "eaos.attempt": attempt_no, "eaos.timeout_s": timeout}) as a_span:
+                out = await self._attempt(agent, ctx, timeout, cancel)
+                a_span.set_attributes({"eaos.outcome": out.kind, "eaos.duration_ms": out.duration_ms})
+                if out.error:
+                    a_span.set_attribute("eaos.error_code", out.error["code"])
+                otel.mark(a_span, out.kind == "ok", out.kind)
 
             if out.kind == "ok":
                 assert out.result is not None

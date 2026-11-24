@@ -7,6 +7,7 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
   - `core/` settings (pydantic-settings, `.env`), logging (`get_logger`, `bind_log_context`), error codes
   - `contracts/` `agent.py` (AgentContract, AgentResult), `plan.py` (TaskSpec, PlanSpec), `enums.py` (TaskState etc.), `workflow.py` (legacy Task/Workflow DTOs still used by the engine)
   - `db/` `base.py` (naming convention, UUID/timestamptz helpers), `session.py` (engine, `get_session`, `database_status`), `models/` (13 tables), `repositories/` (`AgentRepository`, `RunRepository`: they flush, callers commit)
+  - `telemetry/` `bus.py` (commit-driven event notifications), `otel.py` (`otel.tracer()`; spans per run/task/attempt/LLM), legacy `tracer.py`
   - `llm/` model gateway (`get_llm_gateway()`; Ollama + optional OpenAI-compatible cloud; every call recorded in `llm_usage`). LLM output is always labelled `model_generated`
   - `registry/`, `selection/`, `planning/` (RulePlanner), `compiler/` (TaskGraph), `runtime/` (engine), `context/`, `telemetry/` (tracer), `tools/`, `agents/`, `api/`
 - `docker-compose.yml` — Postgres (Stage 2); api/web services come in Stage 11.
