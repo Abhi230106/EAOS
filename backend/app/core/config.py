@@ -82,6 +82,13 @@ class Settings(BaseSettings):
     SELECTION_HISTORY_WINDOW: int = Field(default=50, ge=1, le=1000)
     SELECTION_PRIOR_ALPHA: float = Field(default=2.0, gt=0)
     SELECTION_PRIOR_BETA: float = Field(default=2.0, gt=0)
+    # D-32. greedy: always the highest expected score (never tries an agent it ranks lower, so it cannot learn
+    # about it). thompson: reliability is sampled from each agent's Beta posterior, so uncertain agents are
+    # sometimes tried and the choice converges on the agent that actually succeeds.
+    SELECTION_STRATEGY: Literal["greedy", "thompson"] = "thompson"
+    # Running instances of every built-in agent (like replicas of a service): each capability then has
+    # AGENT_INSTANCES candidates for selection and failover. 1 = a single instance.
+    AGENT_INSTANCES: int = Field(default=2, ge=1, le=4)
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

@@ -43,14 +43,14 @@ def test_data_analyst_run_produces_computed_profile(client):
     assert run["state"] == "SUCCEEDED"
     task = run["tasks"][0]
     assert task["state"] == "SUCCEEDED" and task["findings_kind"] == "computed"
-    assert task["assigned_agent_key"] == "agent-data-analyst"
+    assert task["assigned_agent_key"] in ("agent-data-analyst", "agent-data-analyst-2")  # two instances (D-32)
     out = task["output"]
     assert out["rows"] == 4 and out["missing_values"]["errors"] == 1  # really counted, not assumed 0
     assert out["statistics"]["latency_ms"]["max"] == 3500.0
     assert out["statistics"]["errors"]["count"] == 3
 
     attempts = client.get(f"{V1}/runs/{run_id}/tasks/profile/attempts").json()
-    assert attempts[0]["agent_key"] == "agent-data-analyst" and attempts[0]["duration_ms"] > 0
+    assert attempts[0]["agent_key"] == task["assigned_agent_key"] and attempts[0]["duration_ms"] > 0
     assert {c["tool"] for c in attempts[0]["metrics"]["tool_calls"]} == {"file_tool", "python_calc"}
 
     events = client.get(f"{V1}/runs/{run_id}/events").json()
@@ -62,7 +62,7 @@ def test_data_analyst_run_produces_computed_profile(client):
 
     assert client.get(f"{V1}/runs/{run_id}/context").json()["profile"]["rows"] == 4
     sel = client.get(f"{V1}/runs/{run_id}/selections").json()[0]
-    assert sel["ranked"][0]["agent_key"] == "agent-data-analyst"
+    assert sel["ranked"][0]["agent_key"] == task["assigned_agent_key"]  # the chosen instance ranks first
 
     assert client.post(f"{V1}/runs/{run_id}/cancel").status_code == 409
     assert client.get(f"{V1}/runs").json()[0]["id"] == run_id

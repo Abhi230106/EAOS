@@ -1,19 +1,23 @@
 """/api/v1 agent registry, capability index and discovery (DB-backed)."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.schemas import (
-    AgentHealthOut, AgentOut, AgentPatch, CapabilityOut, DiscoveryOut, HealthCheckOut,
+    AgentHealthOut, AgentOut, AgentPatch, CapabilityOut, DiscoveryOut, FaultIn, HealthCheckOut,
 )
 from app.contracts.agent import AgentContract
 from app.core.errors import EAOSError, ErrorCode
 from app.db.models import AgentCapabilityRow, AgentHealthCheckRow, AgentRow
 from app.db.repositories import AgentRepository
 from app.db.session import get_session
+from app.core.logging import get_logger
 from app.registry.catalog import agent_catalog
+from app.runtime.faults import fault_injector
+
+logger = get_logger(__name__)
 
 router = APIRouter(tags=["agents"])
 
@@ -107,3 +111,29 @@ async def discover(capabilities: str = Query(..., description="Comma-separated, 
         raise EAOSError(ErrorCode.INVALID_INPUT, "at least one capability is required")
     rows = await agent_catalog.discover(session, required)
     return DiscoveryOut(required_capabilities=required, candidates=[AgentOut.from_row(r, agent_catalog) for r in rows])
+
+
+# ------------------------------------------------------------------ fault injection (D-32)
+@router.get("/faults")
+async def list_faults() -> dict:
+    """Active simulated faults by agent instance. Injected failures are labelled in attempts and events."""
+    return {key: spec.as_dict() for key, spec in sorted(fault_injector.all().items())}
+
+
+@router.put("/agents/{agent_key}/fault", response_model=AgentOut)
+async def set_fault(agent_key: str, body: FaultIn, request: Request, session: AsyncSession = Depends(get_session)):
+    """Degrade one agent instance on purpose (failure rate and/or added latency) to test routing and failover."""
+    row = await AgentRepository(session).require(agent_key)
+    principal = getattr(request.state, "principal", None)
+    spec = fault_injector.set(agent_key, failure_rate=body.failure_rate, latency_ms=body.latency_ms,
+                              set_by=principal.name if principal else None)
+    logger.warning("fault injection changed", extra={"agent": agent_key, **spec.as_dict()})
+    return AgentOut.from_row(row, agent_catalog)
+
+
+@router.delete("/agents/{agent_key}/fault", response_model=AgentOut)
+async def clear_fault(agent_key: str, session: AsyncSession = Depends(get_session)):
+    row = await AgentRepository(session).require(agent_key)
+    fault_injector.clear(agent_key)
+    logger.warning("fault injection cleared", extra={"agent": agent_key})
+    return AgentOut.from_row(row, agent_catalog)

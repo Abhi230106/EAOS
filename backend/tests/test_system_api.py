@@ -22,7 +22,7 @@ def _run_profile(c):
     csv = c.get(f"{V1}/samples/server_metrics.csv").json()["csv"]
     plan = {"objective": "profile", "planner": "manual",
             "tasks": [{"key": "p", "title": "p", "required_capabilities": ["dataset_analysis"]}]}
-    run_id = c.post(f"{V1}/runs", json={"plan": plan, "dataset_csv": csv}).json()["id"]
+    run_id = c.post(f"{V1}/runs", json={"plan": plan, "dataset_csv": csv, "selection_strategy": "greedy"}).json()["id"]
     for _ in range(200):
         if not c.get(f"{V1}/runs/{run_id}").json()["active"]:
             return run_id

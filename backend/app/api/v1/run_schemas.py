@@ -22,6 +22,8 @@ class RunCreate(BaseModel):
     artifacts: dict[str, str] | None = Field(default=None, description="Named text inputs: file name -> content")
     max_parallel: int | None = Field(default=None, ge=1, le=32)
     weights: SelectionWeights | None = Field(default=None, description="Override the ranking weights for this run")
+    selection_strategy: Literal["greedy", "thompson"] | None = Field(
+        default=None, description="Override the selection strategy for this run (default: SELECTION_STRATEGY)")
 
     @model_validator(mode="after")
     def _plan_xor_objective(self) -> "RunCreate":

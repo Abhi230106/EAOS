@@ -1,6 +1,8 @@
 """/api/v1 routing preview and history-derived agent metrics."""
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +21,7 @@ router = APIRouter(tags=["selection"])
 class PreviewRequest(BaseModel):
     required_capabilities: list[str] = Field(min_length=1)
     weights: SelectionWeights | None = None
+    strategy: Literal["greedy", "thompson"] | None = None  # default: SELECTION_STRATEGY
 
 
 class PreviewOut(BaseModel):
@@ -32,7 +35,7 @@ class PreviewOut(BaseModel):
 async def preview(body: PreviewRequest, session: AsyncSession = Depends(get_session)):
     """Run both selection stages now, without executing or persisting anything."""
     sel = await select_agent(session, agent_catalog, body.required_capabilities,
-                             weights=body.weights, in_flight=run_manager.in_flight)
+                             weights=body.weights, in_flight=run_manager.in_flight, strategy=body.strategy)
     return PreviewOut(chosen=sel.chosen_key, weights=sel.weights, ranked=sel.ranked, rejected=sel.rejected)
 
 

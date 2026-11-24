@@ -9,7 +9,7 @@ import { Button, Card, Empty, ErrorBox, Field, Loading, PageHeader, StateBadge, 
 const FEATURES = ['capability', 'reliability', 'availability', 'performance'] as const;
 const FEATURE_HELP: Record<string, string> = {
   capability: 'required / declared capabilities (specialisation)',
-  reliability: 'Beta-prior success rate from recorded attempts',
+  reliability: 'success rate from recorded attempts: posterior mean (greedy) or a posterior sample (thompson)',
   availability: 'free concurrency slots now (halved if DEGRADED)',
   performance: 'median latency vs. the other candidates (0.5 = typical or no history)',
 };
@@ -38,6 +38,7 @@ function CandidateRow({ c, chosen }: { c: Candidate; chosen: boolean }) {
       <div className="mt-2 text-[11px] text-muted">
         evidence: {String(ev.samples)} attempt(s) ({String(ev.successes)} ok, {String(ev.failures)} failed, {String(ev.timeouts)} timed out) ·
         p50 {ms(ev.p50_ms as number | null)} · in flight {String(ev.in_flight)}/{String(ev.max_concurrency)} · {String(ev.status)}
+        {ev.reliability_used === 'posterior sample' && <> · reliability sampled (mean {Number(ev.reliability_mean).toFixed(3)})</>}
       </div>
     </div>
   );
@@ -48,7 +49,7 @@ function Decision({ title, weights, ranked, rejected, chosen }: {
 }) {
   return (
     <Card title={title} actions={<span className="font-mono text-[11px] text-muted">
-      w = {FEATURES.map((f) => `${f.slice(0, 3)} ${Number(weights[f]).toFixed(2)}`).join(' · ')}
+      {String(weights.strategy ?? '')} · w = {FEATURES.map((f) => `${f.slice(0, 3)} ${Number(weights[f]).toFixed(2)}`).join(' · ')}
     </span>}>
       {ranked.length === 0 && <div className="mb-2 text-sm text-err">No eligible agent; the task fails with NO_ELIGIBLE_AGENT (never routed elsewhere).</div>}
       <div className="space-y-2">{ranked.map((c) => <CandidateRow key={c.agent_key} c={c} chosen={c.agent_key === chosen} />)}</div>

@@ -104,13 +104,13 @@ def test_delete_registered_agent(client):
 
 def test_discovery_requires_all_capabilities_and_respects_enabled(client):
     both = client.get(f"{V1}/discovery", params={"capabilities": "anomaly_detection,outlier_detection"}).json()
-    assert [a["agent_key"] for a in both["candidates"]] == ["agent-anomaly-detector"]
+    assert [a["agent_key"] for a in both["candidates"]] == ["agent-anomaly-detector", "agent-anomaly-detector-2"]
 
     # Stage 8: the anomaly detector no longer claims statistical_analysis (it never did that work)
     stat = client.get(f"{V1}/discovery", params={"capabilities": "outlier_detection"}).json()
-    assert {a["agent_key"] for a in stat["candidates"]} == {"agent-anomaly-detector"}
+    assert {a["agent_key"] for a in stat["candidates"]} == {"agent-anomaly-detector", "agent-anomaly-detector-2"}
     stat = client.get(f"{V1}/discovery", params={"capabilities": "statistical_analysis"}).json()
-    assert {a["agent_key"] for a in stat["candidates"]} == {"agent-statistical-analyst"}
+    assert {a["agent_key"] for a in stat["candidates"]} == {"agent-statistical-analyst", "agent-statistical-analyst-2"}
 
     # the audit's failure case: an unknown capability must match nobody
     none = client.get(f"{V1}/discovery", params={"capabilities": "quantum_teleportation"}).json()
@@ -118,7 +118,9 @@ def test_discovery_requires_all_capabilities_and_respects_enabled(client):
 
     assert client.patch(f"{V1}/agents/agent-statistical-analyst", json={"enabled": False}).json()["enabled"] is False
     stat = client.get(f"{V1}/discovery", params={"capabilities": "statistical_analysis"}).json()
-    assert stat["candidates"] == []
+    assert [a["agent_key"] for a in stat["candidates"]] == ["agent-statistical-analyst-2"]  # the other instance
+    client.patch(f"{V1}/agents/agent-statistical-analyst-2", json={"enabled": False})
+    assert client.get(f"{V1}/discovery", params={"capabilities": "statistical_analysis"}).json()["candidates"] == []
 
     assert client.get(f"{V1}/discovery", params={"capabilities": " , "}).status_code == 422
 

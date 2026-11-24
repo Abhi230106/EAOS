@@ -75,6 +75,9 @@ export const api = {
   agentAttempts: (key: string) => get<AgentAttempt[]>(`/agents/${key}/attempts?limit=20`),
   checkAgent: (key: string) => request<Json>('POST', `${v1}/agents/${key}/health-check`),
   setEnabled: (key: string, enabled: boolean) => request<Agent>('PATCH', `${v1}/agents/${key}`, { enabled }),
+  setFault: (key: string, failure_rate: number, latency_ms: number) =>
+    request<Agent>('PUT', `${v1}/agents/${key}/fault`, { failure_rate, latency_ms }),
+  clearFault: (key: string) => request<Agent>('DELETE', `${v1}/agents/${key}/fault`),
   registerAgent: (contract: Json) => request<Agent>('POST', `${v1}/agents`, contract),
   deleteAgent: (key: string) => request<void>('DELETE', `${v1}/agents/${key}`),
   capabilities: () => get<{ capability: string; agents: string[] }[]>('/capabilities'),

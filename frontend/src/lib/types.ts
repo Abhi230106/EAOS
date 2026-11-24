@@ -14,7 +14,11 @@ export interface Agent {
   status: AgentStatus; enabled: boolean; executable: boolean; capabilities: string[];
   max_concurrency: number; timeout_s: number; cost_hint: number; permitted_tools: string[];
   input_schema: Json; output_schema: Json; last_heartbeat_at: string | null; created_at: string; updated_at: string;
+  fault?: Fault | null;
 }
+
+/** Simulated degradation set by an operator (D-32); injected failures are labelled as simulated. */
+export interface Fault { failure_rate: number; latency_ms: number; set_by: string | null; set_at: string | null }
 
 export interface HealthCheck { status: AgentStatus; latency_ms: number | null; detail: Json | null; checked_at: string }
 export interface AgentHealth { agent_key: string; status: AgentStatus; recent_checks: HealthCheck[] }
@@ -26,7 +30,7 @@ export interface AgentMetrics {
 
 export interface AgentAttempt {
   run_id: string; task_key: string; attempt_no: number; state: TaskState; started_at: string;
-  duration_ms: number | null; error_code: string | null;
+  duration_ms: number | null; error_code: string | null; injected?: boolean;
 }
 
 export interface InputSpec { ref?: string; value?: unknown }

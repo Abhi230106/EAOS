@@ -49,6 +49,7 @@ from app.db.repositories import RunRepository
 from app.db.session import get_sessionmaker
 from app.registry.catalog import AgentCatalog, agent_catalog
 from app.runtime.context import ScopedTools, TaskContext, resolve_path
+from app.runtime.faults import FaultInjector, InjectedFault, fault_injector
 from app.selection.selector import select_agent
 from app.telemetry import otel
 from app.tools.fabric import tool_fabric
@@ -141,6 +142,8 @@ class RunManager:
         rng: random.Random | None = None,
         default_max_parallel: int = 4,
         llm: Callable[[], Any] | None = None,
+        faults: FaultInjector | None = None,
+        selection_rng: random.Random | None = None,
     ):
         self._catalog = catalog
         self._llm = llm  # returns the model gateway; None -> app.llm.gateway.get_llm_gateway
@@ -148,6 +151,8 @@ class RunManager:
         self._tools = tools
         self._sleep = sleep
         self._rng = rng or random.Random()
+        self._faults = faults if faults is not None else fault_injector
+        self._selection_rng = selection_rng or random.Random()
         self.default_max_parallel = default_max_parallel
         self._handles: dict[uuid.UUID, _RunHandle] = {}
         self._agent_slots: dict[str, asyncio.Semaphore] = {}
@@ -173,6 +178,7 @@ class RunManager:
     async def submit(self, plan: PlanSpec, *, dataset_csv: str | None = None,
                      artifacts: dict[str, str] | None = None,
                      max_parallel: int | None = None, weights: SelectionWeights | None = None,
+                     selection_strategy: str | None = None,
                      planning: dict[str, Any] | None = None, created_by: str | None = None) -> RunRow:
         """Validate, persist and start a run. Returns the PENDING run row; execution continues in background.
 
@@ -193,6 +199,8 @@ class RunManager:
                                         for name, text in artifacts.items()}
             if weights is not None:
                 options["weights"] = weights.model_dump()
+            if selection_strategy is not None:
+                options["selection_strategy"] = selection_strategy
             if planning is not None:
                 options["planning"] = planning
             run = await repo.create_run(plan, dataset_id=dataset_id, options=options)
@@ -402,9 +410,11 @@ class RunManager:
                     ErrorCode.INVALID_INPUT, f"upstream output has no field '{missing.args[0]}'", False))
 
             weights = SelectionWeights(**run.options["weights"]) if run.options.get("weights") else None
+            strategy = run.options.get("selection_strategy")
             with otel.tracer().start_as_current_span("eaos.select") as sel_span:
                 sel = await select_agent(s, self._catalog, list(task.required_capabilities),
-                                         weights=weights, in_flight=self.in_flight)
+                                         weights=weights, in_flight=self.in_flight, strategy=strategy,
+                                         rng=self._selection_rng)
                 sel_span.set_attributes({"eaos.capabilities": list(task.required_capabilities),
                                          "eaos.eligible": len(sel.ranked), "eaos.rejected": len(sel.rejected),
                                          "eaos.agent": sel.chosen_key or "",
@@ -430,6 +440,7 @@ class RunManager:
             dataset_csv = await self._load_dataset(s, run.dataset_id)
             run_artifacts = await self._load_artifacts(s, run.options.get("artifacts") or {})
             title, description, task_id, objective = task.title, task.description, task.id, run.objective
+            capabilities = list(task.required_capabilities)
             retry_policy, task_timeout = task.retry_policy, task.timeout_s
 
             contract = agent.contract
@@ -446,6 +457,7 @@ class RunManager:
 
         # ---- attempts ----
         attempt_no = 0
+        failed_on: set[str] = set()
         while True:
             attempt_no += 1
             async with self._session() as s:
@@ -513,6 +525,12 @@ class RunManager:
                                           metrics=metrics)
                 if error["retryable"] and attempt_no < policy.max_attempts and not cancel.is_set():
                     delay = backoff_delay(policy, attempt_no, self._rng)
+                    failed_on.add(contract.agent_id)
+                    switched = await self._failover(s, repo, run_id, task, capabilities, failed_on, attempt_no + 1,
+                                                    weights, strategy, inputs)
+                    if switched is not None:
+                        agent, agent_row_id, contract = switched
+                        delay = 0.0  # another instance: no reason to back off
                     await repo.transition_task(task, TaskState.RETRYING, error=error)
                     await repo.append_event(run_id, "TASK_RETRYING",
                                             f"'{key}' attempt {attempt_no} {attempt_state.value.lower()}: "
@@ -533,6 +551,32 @@ class RunManager:
             if await _wait_or_cancel(self._sleep(delay), cancel) is None:
                 return await self._finish_cancelled(run_id, key, task_id)
 
+    async def _failover(self, s: AsyncSession, repo: RunRepository, run_id: uuid.UUID, task: Any,
+                        capabilities: list[str], failed_on: set[str], next_attempt: int,
+                        weights: SelectionWeights | None, strategy: str | None,
+                        inputs: dict[str, Any]) -> tuple[BaseAgent, uuid.UUID, Any] | None:
+        """Before a retry, pick another eligible instance that has not failed this task (D-32), or None to
+        retry on the same one. The decision is recorded like the first selection."""
+        sel = await select_agent(s, self._catalog, capabilities, weights=weights, in_flight=self.in_flight,
+                                 strategy=strategy, rng=self._selection_rng, exclude=failed_on)
+        if sel.agent is None or sel.row is None:
+            return None
+        try:
+            jsonschema.validate(inputs, sel.agent.contract.input_schema)
+        except jsonschema.ValidationError:
+            return None
+        await repo.record_selection(task, attempt_no=next_attempt, chosen_agent_id=sel.row.id, weights=sel.weights,
+                                    ranked=sel.ranked, rejected=sel.rejected)
+        top = sel.ranked[0]
+        await repo.append_event(run_id, "AGENT_SELECTED",
+                                f"'{task.task_key}' fails over to {sel.row.agent_key} for attempt {next_attempt} "
+                                f"(score {top['score']:.3f}; excluded after failing: {sorted(failed_on)})",
+                                run_task_id=task.id, agent_id=sel.row.id,
+                                payload={"score": top["score"], "features": top["features"], "failover": True,
+                                         "excluded": sorted(failed_on),
+                                         "eligible": [c["agent_key"] for c in sel.ranked]})
+        return sel.agent, sel.row.id, sel.agent.contract
+
     async def _attempt(self, agent: BaseAgent, ctx: TaskContext, timeout: float,
                        cancel: asyncio.Event) -> _Outcome:
         contract = agent.contract
@@ -541,8 +585,18 @@ class RunManager:
             return _Outcome("cancelled", 0.0)
         started = time.perf_counter()
         self._in_flight[contract.agent_id] = self._in_flight.get(contract.agent_id, 0) + 1
+        delay, inject, spec = self._faults.draw(contract.agent_id)
+
+        async def run_once():
+            if delay:
+                await asyncio.sleep(delay)  # injected latency counts in the measured duration
+            if inject:
+                assert spec is not None
+                raise InjectedFault(contract.agent_id, spec.failure_rate)
+            return await agent.run(ctx)
+
         try:
-            fut = await _wait_or_cancel(asyncio.wait_for(agent.run(ctx), timeout), cancel)
+            fut = await _wait_or_cancel(asyncio.wait_for(run_once(), timeout), cancel)
         finally:
             self._in_flight[contract.agent_id] -= 1
             slot.release()
@@ -553,6 +607,8 @@ class RunManager:
             result = fut.result()
         except TimeoutError:
             return _Outcome("timeout", duration, error=_err(ErrorCode.TIMEOUT, f"attempt exceeded {timeout} s"))
+        except InjectedFault as exc:
+            return _Outcome("error", duration, error=_err(exc.code, exc.message, exc.retryable, injected=True))
         except EAOSError as exc:
             return _Outcome("error", duration, error=_err(exc.code, exc.message, exc.retryable))
         except NotImplementedError as exc:

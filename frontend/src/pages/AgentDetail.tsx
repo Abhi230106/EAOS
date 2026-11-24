@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { dateTime, ms, pct, shortId } from '../lib/format';
-import { Button, Card, Empty, ErrorBox, Json, Loading, PageHeader, StateBadge, Stat, Table, td } from '../components/ui';
+import type { Agent } from '../lib/types';
+import { Button, Card, Empty, ErrorBox, Field, Json, Loading, PageHeader, StateBadge, Stat, Table, inputCls, td } from '../components/ui';
 
 export default function AgentDetail() {
   const { key = '' } = useParams();
@@ -60,6 +62,7 @@ export default function AgentDetail() {
         </Card>
 
         <div className="space-y-5">
+          <FaultCard agent={a} />
           <Card title="Health checks">
             <ErrorBox error={health.error} />
             {health.data?.recent_checks.length === 0 && <Empty>No checks recorded.</Empty>}
@@ -82,7 +85,8 @@ export default function AgentDetail() {
                   <td className={td}><Link className="font-mono text-accent" to={`/runs/${t.run_id}`}>{shortId(t.run_id)}</Link></td>
                   <td className={td + ' font-mono text-xs'}>{t.task_key}</td>
                   <td className={td}>{t.attempt_no}</td>
-                  <td className={td}><StateBadge state={t.state} />{t.error_code && <span className="ml-2 font-mono text-[11px] text-err">{t.error_code}</span>}</td>
+                  <td className={td}><StateBadge state={t.state} />{t.error_code && <span className="ml-2 font-mono text-[11px] text-err">{t.error_code}</span>}
+                    {t.injected && <span className="ml-2 rounded border border-warn/50 px-1 text-[11px] text-warn">simulated</span>}</td>
                   <td className={td + ' font-mono text-fg-2'}>{ms(t.duration_ms)}</td>
                 </tr>
               ))}
@@ -91,5 +95,34 @@ export default function AgentDetail() {
         </div>
       </div>
     </>
+  );
+}
+
+/** Operator tool (D-32): degrade this instance on purpose to watch routing learn and fail over. */
+function FaultCard({ agent }: { agent: Agent }) {
+  const qc = useQueryClient();
+  const [rate, setRate] = useState(agent.fault ? String(Math.round(agent.fault.failure_rate * 100)) : '50');
+  const [latency, setLatency] = useState(agent.fault ? String(agent.fault.latency_ms) : '0');
+  const refresh = () => { qc.invalidateQueries({ queryKey: ['agent', agent.agent_key] }); qc.invalidateQueries({ queryKey: ['agents'] }); };
+  const apply = useMutation({ mutationFn: () => api.setFault(agent.agent_key, Number(rate) / 100, Number(latency)), onSuccess: refresh });
+  const clear = useMutation({ mutationFn: () => api.clearFault(agent.agent_key), onSuccess: refresh });
+  const f = agent.fault;
+  return (
+    <Card title="Fault injection (simulated)" actions={f
+      ? <span className="text-[11px] text-warn">active: {Math.round(f.failure_rate * 100)}% failures · +{f.latency_ms} ms{f.set_by ? ` · by ${f.set_by}` : ''}</span>
+      : <span className="text-[11px] text-muted">off</span>}>
+      <p className="mb-3 text-xs text-fg-2">
+        Makes this instance fail a share of its attempts and/or answer more slowly, to test how routing reacts. Injected
+        failures are real failed attempts of this instance (they lower its reliability) and are labelled <i>simulated</i> everywhere.
+        Held in memory: cleared when the API restarts.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Failure rate %"><input className={inputCls + ' w-24'} type="number" min={0} max={100} value={rate} onChange={(e) => setRate(e.target.value)} /></Field>
+        <Field label="Added latency ms"><input className={inputCls + ' w-28'} type="number" min={0} max={60000} value={latency} onChange={(e) => setLatency(e.target.value)} /></Field>
+        <Button variant="primary" onClick={() => apply.mutate()} disabled={apply.isPending}>Apply</Button>
+        <Button onClick={() => clear.mutate()} disabled={!f || clear.isPending}>Clear</Button>
+      </div>
+      <ErrorBox error={apply.error ?? clear.error} />
+    </Card>
   );
 }

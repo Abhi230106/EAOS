@@ -17,12 +17,14 @@ from app.contracts.enums import AgentStatus, RunState, TaskState
 from app.contracts.plan import PlanSpec
 from app.contracts.selection import SelectionWeights
 from app.core.errors import ErrorCode
-from app.db.models import SelectionDecisionRow
+from app.agents.builtin import builtin_agents
+from app.db.models import AgentRow, SelectionDecisionRow, TaskAttemptRow
 from app.db.repositories import RunRepository
 from app.main import app
 from app.registry.catalog import AgentCatalog
 from app.runtime.run_manager import RunManager
-from app.selection.metrics import AgentMetrics, summarise
+from app.runtime.faults import FaultInjector
+from app.selection.metrics import AgentMetrics, agent_metrics, summarise
 from app.selection.selector import rank
 
 EVEN = SelectionWeights(capability=0.25, reliability=0.25, availability=0.25, performance=0.25)
@@ -154,9 +156,9 @@ async def test_failure_history_reroutes_future_tasks(sessionmaker):
         await s.commit()
     mgr = RunManager(catalog, sessionmaker=lambda: sessionmaker, rng=random.Random(1))
 
-    first = await mgr.submit(_plan())
+    first = await mgr.submit(_plan(), selection_strategy="greedy")  # deterministic; Thompson is tested below
     await mgr.wait(first.id, 10)
-    second = await mgr.submit(_plan())
+    second = await mgr.submit(_plan(), selection_strategy="greedy")
     await mgr.wait(second.id, 10)
 
     async with sessionmaker() as s:
@@ -202,7 +204,8 @@ def client(db_engine):
 
 @pytest.mark.db
 def test_preview_explains_without_persisting(client, test_db_url):
-    body = client.post("/api/v1/selection/preview", json={"required_capabilities": ["dataset_analysis"]}).json()
+    body = client.post("/api/v1/selection/preview", json={"required_capabilities": ["dataset_analysis"],
+                                                          "strategy": "greedy"}).json()
     assert body["chosen"] == "agent-data-analyst"
     top = body["ranked"][0]
     assert set(top["features"]) == {"capability", "reliability", "availability", "performance"}
@@ -235,7 +238,7 @@ def test_agent_metrics_reflect_executed_runs(client):
     run_id = client.post("/api/v1/runs", json={
         "plan": {"objective": "p", "planner": "manual",
                  "tasks": [{"key": "p", "title": "p", "required_capabilities": ["dataset_analysis"]}]},
-        "dataset_csv": "a,b\n1,2\n3,4\n"}).json()["id"]
+        "dataset_csv": "a,b\n1,2\n3,4\n", "selection_strategy": "greedy"}).json()["id"]
     import time
     for _ in range(200):
         if not client.get(f"/api/v1/runs/{run_id}").json()["active"]:
@@ -245,3 +248,106 @@ def test_agent_metrics_reflect_executed_runs(client):
     assert after["samples"] == 1 and after["successes"] == 1 and after["reliability"] == 0.6
     assert after["p50_ms"] > 0
     assert client.get("/api/v1/agents/ghost/metrics").status_code == 404
+
+
+# ------------------------------------------------------------------- D-32: instances, Thompson, failover, faults
+RETRY_TWICE = RetryPolicy(max_attempts=2, base_delay_s=0.001, max_delay_s=0.001)
+
+
+class _RetryWorker(_Worker):
+    def __init__(self, key, fails: bool):
+        super().__init__(key, fails)
+        self.retry_policy = RETRY_TWICE
+
+
+async def _manager(sessionmaker, *agents, **kw):
+    catalog = AgentCatalog()
+    for a in agents:
+        catalog.add(a)
+    async with sessionmaker() as s:
+        await catalog.sync_to_db(s)
+        await s.commit()
+    return RunManager(catalog, sessionmaker=lambda: sessionmaker, rng=random.Random(1), **kw)
+
+
+@pytest.mark.db
+async def test_thompson_sampling_learns_to_avoid_the_failing_instance(sessionmaker):
+    mgr = await _manager(sessionmaker, _Worker("t-a-flaky", fails=True), _Worker("t-b-steady", fails=False),
+                         selection_rng=random.Random(3))
+    chosen = []
+    for _ in range(24):
+        run = await mgr.submit(_plan(), selection_strategy="thompson")
+        await mgr.wait(run.id, 10)
+        async with sessionmaker() as s:
+            d, = await RunRepository(s).selections_for_run(run.id)
+        chosen.append(d.chosen_agent_id)
+        assert d.weights["strategy"] == "weighted_thompson_v1"
+        assert all(c["evidence"]["reliability_used"] == "posterior sample" for c in d.ranked)
+    async with sessionmaker() as s:
+        rows = {r.id: r.agent_key for r in (await s.execute(select(AgentRow))).scalars()}
+    keys = [rows[c] for c in chosen]
+    assert keys[-8:].count("t-b-steady") >= 7  # converged on the instance that succeeds
+
+
+def test_thompson_explores_an_untried_agent_and_greedy_never_does():
+    """Greedy can never learn that an untried instance is better; Thompson sometimes tries it (D-32)."""
+    proven, untried = (_row("a-proven", ["a"]), _m(successes=40, failures=10)), (_row("b-new", ["a"]), _m())
+    draws = [rank([(*proven, 0), (*untried, 0)], ["a"], EVEN, strategy="thompson", rng=random.Random(i))[0]["agent_key"]
+             for i in range(400)]
+    assert 0 < draws.count("b-new") < 200  # tried sometimes, but the proven instance stays the usual choice
+    greedy = {rank([(*proven, 0), (*untried, 0)], ["a"], EVEN)[0]["agent_key"] for _ in range(50)}
+    assert greedy == {"a-proven"}
+
+
+@pytest.mark.db
+async def test_failed_attempt_fails_over_to_another_instance(sessionmaker):
+    mgr = await _manager(sessionmaker, _RetryWorker("t-a-flaky", fails=True), _RetryWorker("t-b-steady", fails=False))
+    run = await mgr.submit(_plan(), selection_strategy="greedy")  # greedy picks t-a-flaky first (tie -> key)
+    await mgr.wait(run.id, 10)
+    async with sessionmaker() as s:
+        repo = RunRepository(s)
+        r = await repo.require_run(run.id)
+        d1, d2 = await repo.selections_for_run(run.id)
+        events = [e for e in await repo.events_after(run.id) if e.event_type == "AGENT_SELECTED"]
+    assert r.state == RunState.SUCCEEDED and r.tasks[0].output == {"by": "t-b-steady"}
+    assert (d1.attempt_no, d2.attempt_no) == (1, 2)
+    assert d2.rejected == [{"agent_key": "t-a-flaky", "reason": "already failed this task (failover)"}]
+    assert events[1].payload["failover"] is True and events[1].payload["excluded"] == ["t-a-flaky"]
+
+
+@pytest.mark.db
+async def test_injected_faults_are_labelled_simulated_and_count_against_the_instance(sessionmaker):
+    faults = FaultInjector(random.Random(0))
+    faults.set("t-only", failure_rate=1.0, latency_ms=30, set_by="test")
+    mgr = await _manager(sessionmaker, _Worker("t-only", fails=False), faults=faults)
+    run = await mgr.submit(_plan())
+    await mgr.wait(run.id, 10)
+    async with sessionmaker() as s:
+        attempt = (await s.execute(select(TaskAttemptRow))).scalars().one()
+        metrics = (await agent_metrics(s, [attempt.agent_id]))[attempt.agent_id]
+    assert attempt.state == TaskState.FAILED and attempt.error["injected"] is True
+    assert "simulated fault" in attempt.error["message"] and attempt.duration_ms >= 30
+    assert metrics.failures == 1  # an injected failure is attributable: routing must react to it
+    faults.set("t-only", failure_rate=0, latency_ms=0)
+    assert faults.get("t-only") is None
+
+
+def test_every_capability_has_at_least_two_builtin_instances():
+    from collections import Counter
+    agents = builtin_agents(2)
+    assert len({a.id for a in agents}) == len(agents) == 2 * len(builtin_agents(1))
+    per_cap = Counter(c for a in agents for c in a.capabilities)
+    assert min(per_cap.values()) >= 2
+    assert {a.id for a in builtin_agents(1)} <= {a.id for a in agents}  # instance 1 keeps the original key
+
+
+@pytest.mark.db
+def test_fault_injection_api(client):
+    res = client.put("/api/v1/agents/agent-finops-2/fault", json={"failure_rate": 0.5, "latency_ms": 100})
+    assert res.status_code == 200 and res.json()["fault"]["failure_rate"] == 0.5
+    assert client.get("/api/v1/faults").json()["agent-finops-2"]["latency_ms"] == 100
+    assert client.get("/api/v1/agents/agent-finops").json()["fault"] is None
+    assert client.put("/api/v1/agents/agent-finops-2/fault", json={"failure_rate": 2}).status_code == 422
+    assert client.put("/api/v1/agents/ghost/fault", json={"failure_rate": 0.1}).status_code == 404
+    assert client.delete("/api/v1/agents/agent-finops-2/fault").json()["fault"] is None
+    assert client.get("/api/v1/faults").json() == {}

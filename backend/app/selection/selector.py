@@ -20,9 +20,17 @@ Stage 2 — ranking. ``score = Σ wᵢ·fᵢ`` with every feature in [0, 1]:
 
 Ties: lower ``cost_hint``, then ``agent_key``. The whole computation — weights,
 features, contributions and raw evidence — is returned for persistence.
+
+Strategies (D-32). ``greedy`` uses the posterior *mean* reliability, so it always
+picks the best-looking agent and never tries one it ranks lower: it cannot learn
+that an untried instance is better. ``thompson`` (default) uses one *sample* from
+each agent's Beta(successes + alpha, failures + beta) posterior: an agent with
+little history is sometimes ranked first and gets tried, an agent with a long
+record of failures almost never is. Both the mean and the sample are recorded.
 """
 from __future__ import annotations
 
+import random
 import statistics
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -40,7 +48,9 @@ from app.db.models import AgentCapabilityRow, AgentRow
 from app.registry.catalog import AgentCatalog
 from app.selection.metrics import AgentMetrics, agent_metrics
 
-STRATEGY = "weighted_v1"
+STRATEGIES = {"greedy": "weighted_v1", "thompson": "weighted_thompson_v1"}
+STRATEGY = STRATEGIES["greedy"]
+_default_rng = random.Random()
 NEUTRAL = 0.5
 
 
@@ -68,8 +78,10 @@ def _rejection(row: AgentRow, catalog: AgentCatalog) -> str | None:
 
 
 def rank(candidates: list[tuple[AgentRow, AgentMetrics, int]], required: list[str],
-         weights: SelectionWeights) -> list[dict[str, Any]]:
-    """Score eligible candidates. Pure function of its inputs (tested directly)."""
+         weights: SelectionWeights, *, strategy: str = "greedy",
+         rng: random.Random | None = None) -> list[dict[str, Any]]:
+    """Score eligible candidates. Pure function of its inputs and, for ``thompson``, the random draws."""
+    rng = rng or _default_rng
     known = [m.p50_ms for _, m, _ in candidates if m.p50_ms is not None]
     ref = statistics.median(known) if known else None
     scored = []
@@ -83,7 +95,11 @@ def rank(candidates: list[tuple[AgentRow, AgentMetrics, int]], required: list[st
             performance = NEUTRAL
         else:
             performance = ref / (ref + m.p50_ms) if (ref + m.p50_ms) > 0 else NEUTRAL
-        features = {"capability": capability, "reliability": m.reliability,
+        reliability = m.reliability
+        if strategy == "thompson":
+            a, b = m.prior
+            reliability = rng.betavariate(m.successes + a, (m.samples - m.successes) + b)
+        features = {"capability": capability, "reliability": reliability,
                     "availability": availability, "performance": performance}
         contributions = {k: getattr(weights, k) * v for k, v in features.items()}
         scored.append({
@@ -99,6 +115,8 @@ def rank(candidates: list[tuple[AgentRow, AgentMetrics, int]], required: list[st
                 "declared_capabilities": declared,
                 "latency_reference_ms": ref,
                 "latency_history": m.p50_ms is not None,
+                "reliability_mean": m.reliability,
+                "reliability_used": "posterior sample" if strategy == "thompson" else "posterior mean",
             },
             "cost_hint": row.cost_hint,
         })
@@ -110,8 +128,12 @@ def rank(candidates: list[tuple[AgentRow, AgentMetrics, int]], required: list[st
 
 async def select_agent(session: AsyncSession, catalog: AgentCatalog, capabilities: list[str], *,
                        weights: SelectionWeights | None = None,
-                       in_flight: Callable[[str], int] = lambda _key: 0) -> Selection:
+                       in_flight: Callable[[str], int] = lambda _key: 0, strategy: str | None = None,
+                       rng: random.Random | None = None, exclude: set[str] | frozenset[str] = frozenset(),
+                       ) -> Selection:
+    """``exclude``: instances that already failed this task (failover); they are listed as rejected."""
     weights = weights or SelectionWeights.from_settings()
+    strategy = strategy or settings.SELECTION_STRATEGY
     caps = sorted(set(capabilities))
     stmt = (select(AgentRow).join(AgentCapabilityRow)
             .where(AgentCapabilityRow.capability.in_(caps))
@@ -122,7 +144,7 @@ async def select_agent(session: AsyncSession, catalog: AgentCatalog, capabilitie
     eligible: list[AgentRow] = []
     rejected: list[dict[str, Any]] = []
     for row in rows:
-        reason = _rejection(row, catalog)
+        reason = "already failed this task (failover)" if row.agent_key in exclude else _rejection(row, catalog)
         if reason:
             rejected.append({"agent_key": row.agent_key, "reason": reason})
         else:
@@ -130,8 +152,9 @@ async def select_agent(session: AsyncSession, catalog: AgentCatalog, capabilitie
     rejected.sort(key=lambda r: r["agent_key"])
 
     metrics = await agent_metrics(session, [r.id for r in eligible])
-    ranked = rank([(r, metrics[r.id], in_flight(r.agent_key)) for r in eligible], caps, weights)
-    record = {**weights.model_dump(), "strategy": STRATEGY, "required_capabilities": caps,
+    ranked = rank([(r, metrics[r.id], in_flight(r.agent_key)) for r in eligible], caps, weights,
+                  strategy=strategy, rng=rng)
+    record = {**weights.model_dump(), "strategy": STRATEGIES[strategy], "required_capabilities": caps,
               "history_window": settings.SELECTION_HISTORY_WINDOW,
               "prior": {"alpha": settings.SELECTION_PRIOR_ALPHA, "beta": settings.SELECTION_PRIOR_BETA}}
     if not ranked:

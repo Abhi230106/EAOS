@@ -54,7 +54,8 @@ async def create_run(body: RunCreate, request: Request, session: AsyncSession = 
     run = await run_manager.submit(plan, dataset_csv=body.dataset_csv, artifacts=body.artifacts,
                                    created_by=principal.name if principal else None,
                                    max_parallel=body.max_parallel,
-                                   weights=body.weights, planning=planning)
+                                   weights=body.weights, selection_strategy=body.selection_strategy,
+                                   planning=planning)
     return await _run_out(session, run.id)
 
 

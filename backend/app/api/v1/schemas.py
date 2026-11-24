@@ -4,11 +4,12 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.contracts.enums import AgentStatus, RuntimeType
 from app.db.models import AgentHealthCheckRow, AgentRow
 from app.registry.catalog import AgentCatalog
+from app.runtime.faults import fault_injector
 
 
 class AgentOut(BaseModel):
@@ -30,6 +31,7 @@ class AgentOut(BaseModel):
     last_heartbeat_at: datetime | None
     created_at: datetime
     updated_at: datetime
+    fault: dict[str, Any] | None = None  # active simulated fault (D-32), if an operator set one
 
     @classmethod
     def from_row(cls, row: AgentRow, catalog: AgentCatalog) -> "AgentOut":
@@ -43,7 +45,15 @@ class AgentOut(BaseModel):
             timeout_s=row.timeout_s, cost_hint=row.cost_hint,
             input_schema=c.get("input_schema", {}), output_schema=c.get("output_schema", {}),
             last_heartbeat_at=row.last_heartbeat_at, created_at=row.created_at, updated_at=row.updated_at,
+            fault=(spec.as_dict() if (spec := fault_injector.get(row.agent_key)) else None),
         )
+
+
+class FaultIn(BaseModel):
+    """Simulated degradation of one agent instance (D-32). Both zero clears it."""
+
+    failure_rate: float = Field(0.0, ge=0.0, le=1.0, description="share of attempts that fail (0-1)")
+    latency_ms: float = Field(0.0, ge=0.0, le=60_000, description="delay added to every attempt")
 
 
 class AgentPatch(BaseModel):

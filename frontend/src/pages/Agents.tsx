@@ -61,6 +61,11 @@ export default function Agents() {
                   <td className={td}>
                     <Link to={`/agents/${a.agent_key}`} className="font-mono text-accent">{a.agent_key}</Link>
                     <div className="text-xs text-muted">{a.name} · v{a.version}{!a.executable && ' · not executable'}</div>
+                    {a.fault && (
+                      <div className="mt-1 inline-block rounded border border-warn/50 px-1.5 py-0.5 text-[11px] text-warn">
+                        simulated fault: {Math.round(a.fault.failure_rate * 100)}% failures{a.fault.latency_ms ? ` · +${a.fault.latency_ms} ms` : ''}
+                      </div>
+                    )}
                   </td>
                   <td className={td}><StateBadge state={a.enabled ? a.status : 'DISABLED'} /></td>
                   <td className={td + ' text-fg-2'}>{a.runtime_type}</td>

@@ -176,5 +176,5 @@ async def agent_attempts(agent_key: str, limit: int = Query(20, ge=1, le=200),
             .order_by(TaskAttemptRow.started_at.desc()).limit(limit))
     return [{"run_id": str(a.run_id), "task_key": key, "attempt_no": a.attempt_no, "state": a.state.value,
              "started_at": a.started_at.isoformat(), "duration_ms": a.duration_ms,
-             "error_code": (a.error or {}).get("code")}
+             "error_code": (a.error or {}).get("code"), "injected": bool((a.error or {}).get("injected"))}
             for a, key in (await session.execute(stmt)).all()]
