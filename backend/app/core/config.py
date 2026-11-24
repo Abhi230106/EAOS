@@ -49,6 +49,12 @@ class Settings(BaseSettings):
     WEIGHT_AVAILABILITY: float = Field(default=0.15, ge=0.0, le=1.0)
     WEIGHT_PERFORMANCE: float = Field(default=0.20, ge=0.0, le=1.0)
 
+    # History-derived agent metrics (D-13): rolling window of finished attempts
+    # and the Beta(alpha, beta) prior for the success rate (2,2 = neutral 0.5).
+    SELECTION_HISTORY_WINDOW: int = Field(default=50, ge=1, le=1000)
+    SELECTION_PRIOR_ALPHA: float = Field(default=2.0, gt=0)
+    SELECTION_PRIOR_BETA: float = Field(default=2.0, gt=0)
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:

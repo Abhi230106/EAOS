@@ -25,7 +25,8 @@ async def _run_out(session: AsyncSession, run_id: uuid.UUID) -> RunOut:
 @router.post("/runs", response_model=RunOut, status_code=status.HTTP_202_ACCEPTED)
 async def create_run(body: RunCreate, session: AsyncSession = Depends(get_session)):
     """Validate the plan, persist the run and start it in the background."""
-    run = await run_manager.submit(body.plan, dataset_csv=body.dataset_csv, max_parallel=body.max_parallel)
+    run = await run_manager.submit(body.plan, dataset_csv=body.dataset_csv, max_parallel=body.max_parallel,
+                                   weights=body.weights)
     return await _run_out(session, run.id)
 
 

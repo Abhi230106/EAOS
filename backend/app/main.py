@@ -9,6 +9,7 @@ from app.api.routes import router
 from app.api.errors import install_error_handlers
 from app.api.v1.agents import router as v1_agents_router
 from app.api.v1.runs import router as v1_runs_router
+from app.api.v1.selection import router as v1_selection_router
 from app.agents.builtin import builtin_agents
 from app.db.session import get_sessionmaker
 from app.registry.catalog import agent_catalog
@@ -80,6 +81,7 @@ install_error_handlers(app)
 app.include_router(router)
 app.include_router(v1_agents_router, prefix="/api/v1")
 app.include_router(v1_runs_router, prefix="/api/v1")
+app.include_router(v1_selection_router, prefix="/api/v1")
 
 if __name__ == "__main__":
     import uvicorn

@@ -38,6 +38,7 @@ from app.compiler.plan_compiler import CompiledPlan, compile_plan
 from app.contracts.agent import AgentError, AgentResult, RetryPolicy
 from app.contracts.enums import RunState, TaskState
 from app.contracts.plan import PlanSpec
+from app.contracts.selection import SelectionWeights
 from app.core.errors import EAOSError, ErrorCode
 from app.core.logging import get_logger
 from app.db.models import DatasetRow, RunRow, TaskAttemptRow
@@ -45,7 +46,7 @@ from app.db.repositories import RunRepository
 from app.db.session import get_sessionmaker
 from app.registry.catalog import AgentCatalog, agent_catalog
 from app.runtime.context import ScopedTools, TaskContext, resolve_path
-from app.runtime.selector import SELECTION_STRATEGY, select_agent
+from app.selection.selector import select_agent
 from app.tools.fabric import tool_fabric
 
 logger = get_logger(__name__)
@@ -119,6 +120,7 @@ class RunManager:
         self.default_max_parallel = default_max_parallel
         self._handles: dict[uuid.UUID, _RunHandle] = {}
         self._agent_slots: dict[str, asyncio.Semaphore] = {}
+        self._in_flight: dict[str, int] = {}
 
     def _session(self) -> AsyncSession:
         return self._sessionmaker()()
@@ -126,16 +128,23 @@ class RunManager:
     def is_active(self, run_id: uuid.UUID) -> bool:
         return run_id in self._handles
 
+    def in_flight(self, agent_key: str) -> int:
+        """Attempts this process is executing on ``agent_key`` right now (selection load feature)."""
+        return self._in_flight.get(agent_key, 0)
+
     # ================================================================ public
     async def submit(self, plan: PlanSpec, *, dataset_csv: str | None = None,
-                     max_parallel: int | None = None) -> RunRow:
+                     max_parallel: int | None = None, weights: SelectionWeights | None = None) -> RunRow:
         """Validate, persist and start a run. Returns the PENDING run row; execution continues in background."""
         compiled = compile_plan(plan)
         max_parallel = max_parallel or self.default_max_parallel
         async with self._session() as s:
             repo = RunRepository(s)
             dataset_id = await self._store_dataset(s, dataset_csv) if dataset_csv is not None else None
-            run = await repo.create_run(plan, dataset_id=dataset_id, options={"max_parallel": max_parallel})
+            options: dict[str, Any] = {"max_parallel": max_parallel}
+            if weights is not None:
+                options["weights"] = weights.model_dump()
+            run = await repo.create_run(plan, dataset_id=dataset_id, options=options)
             await repo.append_event(run.id, "RUN_CREATED", f"run created with {len(plan.tasks)} task(s)",
                                     payload={"planner": plan.planner, "order": list(compiled.order),
                                              "max_parallel": max_parallel})
@@ -319,19 +328,26 @@ class RunManager:
                 return await self._fail_now(s, task, TaskState.FAILED, _err(
                     ErrorCode.INVALID_INPUT, f"upstream output has no field '{missing.args[0]}'", False))
 
-            sel = await select_agent(s, self._catalog, list(task.required_capabilities))
+            weights = SelectionWeights(**run.options["weights"]) if run.options.get("weights") else None
+            sel = await select_agent(s, self._catalog, list(task.required_capabilities),
+                                     weights=weights, in_flight=self.in_flight)
             await repo.record_selection(task, attempt_no=task.attempt_count + 1,
                                         chosen_agent_id=sel.row.id if sel.row else None,
-                                        weights=SELECTION_STRATEGY, ranked=sel.ranked, rejected=sel.rejected)
+                                        weights=sel.weights, ranked=sel.ranked, rejected=sel.rejected)
             if sel.agent is None or sel.row is None:
                 return await self._fail_now(s, task, TaskState.FAILED, _err(
                     ErrorCode.NO_ELIGIBLE_AGENT,
                     f"no eligible agent for capabilities {sorted(task.required_capabilities)}", False,
                     rejected=sel.rejected))
             agent, agent_row_id = sel.agent, sel.row.id
-            await repo.append_event(run_id, "AGENT_SELECTED", f"'{key}' -> {sel.row.agent_key}",
+            top = sel.ranked[0]
+            await repo.append_event(run_id, "AGENT_SELECTED",
+                                    f"'{key}' -> {sel.row.agent_key} (score {top['score']:.3f}, "
+                                    f"{len(sel.ranked)} eligible, {len(sel.rejected)} rejected)",
                                     run_task_id=task.id, agent_id=agent_row_id,
-                                    payload={"ranked": sel.ranked, "rejected": sel.rejected})
+                                    payload={"score": top["score"], "features": top["features"],
+                                             "eligible": [c["agent_key"] for c in sel.ranked],
+                                             "rejected": sel.rejected})
             dataset_csv = await self._load_dataset(s, run.dataset_id)
             title, description, task_id = task.title, task.description, task.id
             retry_policy, task_timeout = task.retry_policy, task.timeout_s
@@ -436,9 +452,11 @@ class RunManager:
         if await _wait_or_cancel(slot.acquire(), cancel) is None:
             return _Outcome("cancelled", 0.0)
         started = time.perf_counter()
+        self._in_flight[contract.agent_id] = self._in_flight.get(contract.agent_id, 0) + 1
         try:
             fut = await _wait_or_cancel(asyncio.wait_for(agent.run(ctx), timeout), cancel)
         finally:
+            self._in_flight[contract.agent_id] -= 1
             slot.release()
         duration = round((time.perf_counter() - started) * 1000, 3)
         if fut is None:

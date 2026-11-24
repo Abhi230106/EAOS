@@ -43,7 +43,7 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 
 ## Known traps in the current code (until fixed)
 - Legacy `SharedContext` maps bare task IDs ("T1") globally → concurrent `/orchestrate` runs corrupt each other. The v1 runtime (`/api/v1/runs`, `runtime/run_manager.py`) does not use it.
-- Legacy `selection/discovery.py` (used by `/orchestrate`) has no eligibility filter; an unrelated agent is chosen when nothing matches. v1 uses `runtime/selector.py` (eligibility only; ranking is a placeholder until Stage 5).
+- Legacy `selection/discovery.py` (used by `/orchestrate`) has no eligibility filter; an unrelated agent is chosen when nothing matches. v1 uses `selection/selector.py` (eligibility filter + weighted ranking over history-derived metrics from `selection/metrics.py`). The legacy agents' seeded `reliability`/`performance` floats are not used by v1.
 - Two registries coexist until Stage 10: legacy in-memory `agent_registry` (legacy routes/engine) and DB-backed `/api/v1` via `agent_catalog`. Built-ins come from `app/agents/builtin.py` for both.
 - `FileTool.load_csv_data` silently substitutes a sample dataset for empty input.
 - Legacy `runtime/engine.py` has an artificial `asyncio.sleep(0.4)` per task.

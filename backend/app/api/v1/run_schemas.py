@@ -9,12 +9,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.contracts.enums import FindingsKind, RunState, TaskState
 from app.contracts.plan import PlanSpec
+from app.contracts.selection import SelectionWeights
 
 
 class RunCreate(BaseModel):
     plan: PlanSpec
     dataset_csv: str | None = Field(default=None, description="Optional CSV text made available to agents")
     max_parallel: int | None = Field(default=None, ge=1, le=32)
+    weights: SelectionWeights | None = Field(default=None, description="Override the ranking weights for this run")
 
 
 class _Orm(BaseModel):

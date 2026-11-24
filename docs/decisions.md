@@ -42,7 +42,7 @@ Add TS (`allowJs`) and Tailwind, port screen by screen, reusing the existing col
 ### D-12 Authentication in Part I = static API key(s) from env — Accepted 2026-11-19
 Enough to stop the API being open, without building user management. OIDC/RBAC/tenancy in Part II.
 
-### D-13 Agent performance derived, not stored — Accepted 2026-11-19
+### D-13 Agent performance derived, not stored — Accepted 2026-11-19, implemented Stage 5 (`selection/metrics.py`)
 Reliability/latency are computed from `task_attempts` (rolling window, Beta(2,2) prior) rather than mutable floats on the agent row, so they are auditable and survive restarts.
 
 ### D-14 Shared context = append-only versioned rows, serialised per key with an advisory lock — Accepted 2026-11-22
@@ -60,3 +60,10 @@ Python agent code can't live in a database, so `AgentCatalog` holds loaded imple
 * **Lifecycle table change.** Added RETRYING → FAILED, so a task interrupted during backoff by a non-retryable problem is recorded as failed, not silently cancelled.
 * **Selection placeholder.** Stage 4 selection applies the final eligibility rules (enabled, not OFFLINE, implementation loaded, implements `run`, all capabilities) and records ranked/rejected lists, but ranks by `cost_hint, agent_key`, labelled `eligibility_only` in the stored decision. Stage 5 replaces the ranking.
 * **New dependency: `jsonschema` 4.26.** Agent contracts carry JSON Schemas for inputs/outputs; the runtime validates against them. Small, standard, already present transitively.
+
+### D-17 Ranking features and their limits — Accepted 2026-11-24
+* **Four features, the four existing weights.** `WEIGHT_CAPABILITY/RELIABILITY/AVAILABILITY/PERFORMANCE` keep their meaning, so `.env` files stay valid. Cost is a tie-breaker rather than a fifth weighted feature: no agent yet has a measured cost (LLM token cost arrives with the gateway in Stage 6, when it can become a feature).
+* **Capability fit = specialisation.** Every eligible agent has all required capabilities, so "match %" would always be 1.0; required/declared is what actually differs between candidates.
+* **Attribution.** Failures with code INVALID_INPUT, CANCELLED or INTERNAL don't count against an agent, because they describe the request or the platform.
+* **Relative latency.** Performance is ref/(ref+p50) against the candidates' median, so it is unit-free and 0.5 means "typical". Agents without history get exactly 0.5 and the decision says so (`latency_history: false`).
+* **Known limits (Part I).** Load is per process (no shared state until Redis, D-04). The agent chosen for a task is kept for all of its retries; failing over to the next-ranked agent on retry is a possible later improvement. Metrics are recomputed per decision (one indexed query per eligible agent), which is fine at Part I scale; a materialised view is the upgrade path.
