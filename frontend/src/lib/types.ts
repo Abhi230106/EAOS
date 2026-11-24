@@ -90,4 +90,8 @@ export interface Preview { chosen: string | null; weights: Json; ranked: Candida
 
 export interface Sample { name: string; size_bytes: number; rows: number; columns: string[]; synthetic: boolean }
 
+export interface SampleBundle {
+  name: string; title: string; objective: string; ground_truth: string[]; files: string[]; synthetic: boolean;
+}
+
 export interface Weights { capability: number; reliability: number; availability: number; performance: number }

@@ -1,7 +1,7 @@
 // Typed client for /api/v1. Same-origin: the Vite dev server (and the Stage 11 container) proxies /api.
 import type {
   Agent, AgentAttempt, AgentHealth, AgentMetrics, Attempt, Json, PlanOut, PlanSpec, Preview, Run, RunEvent,
-  RunSummary, Sample, SelectionDecision, Weights,
+  RunSummary, Sample, SampleBundle, SelectionDecision, Weights,
 } from './types';
 
 export class ApiError extends Error {
@@ -23,12 +23,18 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  if (!res.ok && res.status >= 500 && !text.trim()) {
+    // empty 5xx = the dev/web proxy could not reach the API process (not an API error response)
+    throw new ApiError(res.status, 'NETWORK', 'The EAOS API did not answer. Is the backend running on port 8000?');
+  }
+  let data: unknown = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+  const payload = data as { error?: { code: string; message: string }; detail?: unknown } | null;
   if (!res.ok) {
-    if (data?.error) throw new ApiError(res.status, data.error.code, data.error.message);
-    if (Array.isArray(data?.detail)) {
+    if (payload?.error) throw new ApiError(res.status, payload.error.code, payload.error.message);
+    if (Array.isArray(payload?.detail)) {
       // FastAPI request validation (422)
-      const msg = data.detail.map((d: { loc: unknown[]; msg: string }) => `${d.loc.slice(1).join('.')}: ${d.msg}`).join('; ');
+      const msg = (payload!.detail as { loc: unknown[]; msg: string }[]).map((d) => `${d.loc.slice(1).join('.')}: ${d.msg}`).join('; ');
       throw new ApiError(res.status, 'INVALID_REQUEST', msg);
     }
     throw new ApiError(res.status, 'HTTP_' + res.status, text || res.statusText);
@@ -41,6 +47,7 @@ const get = <T,>(p: string) => request<T>('GET', v1 + p);
 
 export interface RunCreate {
   plan?: PlanSpec; objective?: string; planner?: 'auto' | 'llm' | 'rule'; dataset_csv?: string | null;
+  artifacts?: Record<string, string> | null;
   max_parallel?: number | null; weights?: Weights | null;
 }
 
@@ -50,6 +57,8 @@ export const api = {
   settings: () => get<Json>('/settings'),
   samples: () => get<Sample[]>('/samples'),
   sample: (name: string) => get<{ name: string; csv: string }>(`/samples/${encodeURIComponent(name)}`),
+  bundles: () => get<SampleBundle[]>('/sample-bundles'),
+  bundle: (name: string) => get<SampleBundle & { artifacts: Record<string, string> }>(`/sample-bundles/${encodeURIComponent(name)}`),
 
   agents: () => get<Agent[]>('/agents'),
   agent: (key: string) => get<Agent>(`/agents/${key}`),
@@ -62,7 +71,7 @@ export const api = {
   deleteAgent: (key: string) => request<void>('DELETE', `${v1}/agents/${key}`),
   capabilities: () => get<{ capability: string; agents: string[] }[]>('/capabilities'),
 
-  plan: (body: { objective: string; dataset_csv?: string | null; planner: string }) =>
+  plan: (body: { objective: string; dataset_csv?: string | null; planner: string; artifacts?: Record<string, string> | null }) =>
     request<PlanOut>('POST', `${v1}/plans`, body),
   createRun: (body: RunCreate) => request<Run>('POST', `${v1}/runs`, body),
   runs: (limit = 50) => get<RunSummary[]>(`/runs?limit=${limit}`),

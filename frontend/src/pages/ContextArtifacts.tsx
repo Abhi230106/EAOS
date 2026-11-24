@@ -91,6 +91,26 @@ function RunContext({ id }: { id: string }) {
         subtitle="Run-scoped shared context: one versioned entry per task that succeeded. Nothing here is shared with other runs." />
       <ErrorBox error={run.error ?? ctx.error} />
       {report && <div className="mb-5"><Report task={report} runId={id} /></div>}
+      <Card title="Task results" className="mb-5">
+        <div className="divide-y divide-line">
+          {(run.data?.tasks ?? []).map((t) => {
+            const out = t.output as { summary?: string; markdown?: string } | null;
+            return (
+              <div key={t.task_key} className="flex flex-wrap items-start gap-3 py-2 text-sm">
+                <span className="w-40 shrink-0 font-mono text-xs text-accent">{t.task_key}</span>
+                <StateBadge state={t.state} />
+                <KindBadge kind={t.findings_kind} />
+                <span className="min-w-0 flex-1 text-fg-2">{out?.summary ?? (t.error ? String(t.error.message ?? '') : '—')}</span>
+                {out?.markdown && t !== report && (
+                  <Button onClick={() => download(`eaos-${t.task_key}-${shortId(id)}.md`, out.markdown!)}>
+                    <Download className="h-4 w-4" />{t.task_key}.md
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
       <Card title="Shared context">
         {keys.length === 0 ? <Empty>No context entries (no task has succeeded yet).</Empty> : (
           <div className="grid gap-4 md:grid-cols-[220px_1fr]">

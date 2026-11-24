@@ -17,7 +17,8 @@ import Observability from './pages/Observability';
 import SettingsPage from './pages/Settings';
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 2_000 } },
+  // retry with growing waits (1 s, 2 s, 4 s) so a page opened while the API is still starting recovers by itself
+  defaultOptions: { queries: { retry: 3, retryDelay: (n) => Math.min(1000 * 2 ** n, 8000), refetchOnWindowFocus: false, staleTime: 2_000 } },
 });
 
 function NotFound() {

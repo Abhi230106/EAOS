@@ -123,3 +123,15 @@ The owner approved removing the pre-Stage-4 path. Removed: `/orchestrate` and ev
 * **`FileTool` is now strict.** It no longer substitutes a sample dataset or "document text" for bad input; it raises an error. It also extracts text from PDFs supplied as base64.
 * **Run artifacts:** a run takes up to 10 named text inputs (logs, specs, test reports, code, manifests, exports; 5 MB each, 20 MB in total). They are stored like datasets and linked from the run's options (no migration), and agents read them with `ctx.artifact(name)` / `ctx.source(default)`.
 * `websockets` is now declared in `requirements.txt`. Uvicorn needs it to serve the stream endpoints; it had only been present in the development environment.
+
+### D-25 Enterprise agent design — Accepted 2026-11-25 (owner request)
+* **Workflows first.** The 15 agents were designed as the steps of workflows a software company actually runs (incident investigation, release readiness, delivery performance, cost and capacity, access review), not as a flat list (`docs/agents.md`).
+* **Computation is deterministic; models only write.** Every finding comes from a tool with its method stated. Language models are used only for the postmortem narrative and document summaries; those outputs are labelled and checked (numbers traced to the facts; quotes matched verbatim against the source).
+* **Aggregators never treat missing evidence as success.** The Release Gatekeeper reports a gate without evidence as "not evaluated", and its decision drops to GO-WITH-RISKS. Analysis steps feeding an aggregator are optional, so one bad input degrades the decision rather than blocking it.
+* **No network lookups.** Vulnerability matching uses an advisory file supplied with the run; without one, the auditor says matching was not performed. Secrets are always masked in outputs.
+* **Uniform outputs:** `summary`, a compact computed `findings` and the full `details`, so any agent's output can be referenced by aggregators and the planner.
+* **Inputs found by name or by type.** An agent uses the artifact named in `source`; otherwise its conventional name; otherwise the single artifact of the right type. If several candidates match, it asks for an explicit name instead of guessing.
+* **Synthetic ground truth.** Each workflow has a generated sample bundle with planted problems (`samples/generate_bundles.py`), so tests assert the right answer, not "some output". Advisory ids use a `DEMO-` prefix and credentials are fake.
+
+### D-26 Frontend tooling: Vite 6.4.6, Vitest — Accepted 2026-11-25 (owner approved downloads)
+Vite 5.4.21 → 6.4.6 clears all ten `npm audit` findings (dev server only, several Windows-specific); the React and Tailwind plugins already supported Vite 6. Vitest 5.1.0 + jsdom 31 + Testing Library 16 add automated dashboard tests (`npm test`). All pinned exactly, each published at least two weeks before installation.

@@ -249,7 +249,9 @@ def unverified_numbers(narrative: str, facts: Any) -> list[str]:
         return False
 
     bad = []
-    for token in _NUM.findall(narrative):
+    # list numbering ("1." / "2)" at the start of a line) is formatting, not a claim
+    body = re.sub(r"(?m)^\s*\d{1,2}[.)]\s+", "", narrative)
+    for token in _NUM.findall(body):
         try:
             value = float(token.replace(",", ""))
         except ValueError:

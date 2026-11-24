@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -13,6 +14,9 @@ const MAX_UPLOAD = 5 * 1024 * 1024;
 export default function WorkflowBuilder() {
   const nav = useNavigate();
   const samples = useQuery({ queryKey: ['samples'], queryFn: api.samples });
+  const bundles = useQuery({ queryKey: ['bundles'], queryFn: api.bundles });
+  const [artifacts, setArtifacts] = useState<Record<string, string>>({});
+  const [scenario, setScenario] = useState<{ title: string; ground_truth: string[] } | null>(null);
   const [objective, setObjective] = useState(DEFAULT_OBJECTIVE);
   const [planner, setPlanner] = useState<'auto' | 'llm' | 'rule'>('rule');
   const [csv, setCsv] = useState<string | null>(null);
@@ -31,6 +35,27 @@ export default function WorkflowBuilder() {
     const s = await api.sample(name);
     setCsv(s.csv); setDatasetLabel(`${name} (synthetic sample)`);
   };
+  const pickBundle = async (name: string) => {
+    setPlan(null);
+    if (!name) { setScenario(null); setArtifacts({}); return; }
+    const b = await api.bundle(name);
+    setObjective(b.objective); setArtifacts(b.artifacts); setScenario({ title: b.title, ground_truth: b.ground_truth });
+    setCsv(null); setDatasetLabel('none');
+  };
+  const addFiles = (files: FileList | null) => {
+    setUploadError(null); setPlan(null);
+    if (!files) return;
+    const list = Array.from(files);
+    const tooBig = list.find((f) => f.size > MAX_UPLOAD);
+    if (tooBig) { setUploadError(`${tooBig.name} is larger than the 5 MB limit.`); return; }
+    if (Object.keys(artifacts).length + list.length > 10) { setUploadError('At most 10 files per run.'); return; }
+    Promise.all(list.map(async (f) => [f.name.replace(/[^A-Za-z0-9._-]/g, '_'), await f.text()] as const))
+      .then((pairs) => setArtifacts((prev) => ({ ...prev, ...Object.fromEntries(pairs) })));
+  };
+  const removeFile = (name: string) => {
+    setPlan(null);
+    setArtifacts((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name)));
+  };
   const upload = (file: File | undefined) => {
     setUploadError(null); setPlan(null);
     if (!file) return;
@@ -39,12 +64,12 @@ export default function WorkflowBuilder() {
   };
 
   const preview = useMutation({
-    mutationFn: () => api.plan({ objective, dataset_csv: csv, planner }),
+    mutationFn: () => api.plan({ objective, dataset_csv: csv, planner, artifacts }),
     onSuccess: setPlan,
   });
   const run = useMutation({
     mutationFn: () => api.createRun({
-      plan: plan!.plan, dataset_csv: csv, max_parallel: maxParallel, weights: override ? weights : null,
+      plan: plan!.plan, dataset_csv: csv, artifacts, max_parallel: maxParallel, weights: override ? weights : null,
     }),
     onSuccess: (r) => nav(`/runs/${r.id}`),
   });
@@ -56,10 +81,37 @@ export default function WorkflowBuilder() {
       <div className="grid gap-5 lg:grid-cols-5">
         <Card className="lg:col-span-2" title="1 · Objective and data">
           <div className="space-y-4">
+            <Field label="Scenario (synthetic sample bundle)" hint="Loads an objective and its input files. Planted problems are listed below.">
+              <select className={inputCls} defaultValue="" onChange={(e) => pickBundle(e.target.value)}>
+                <option value="">— none —</option>
+                {(bundles.data ?? []).map((b) => <option key={b.name} value={b.name}>{b.title}</option>)}
+              </select>
+              {bundles.error && <p className="mt-1 text-xs text-err">Could not load scenarios: {(bundles.error as Error).message}</p>}
+            </Field>
+            {scenario && (
+              <details className="rounded-md border border-line bg-bg px-3 py-2 text-xs text-fg-2">
+                <summary className="cursor-pointer text-muted">Planted ground truth ({scenario.ground_truth.length})</summary>
+                <ul className="mt-1 list-inside list-disc">{scenario.ground_truth.map((g) => <li key={g}>{g}</li>)}</ul>
+              </details>
+            )}
             <Field label="Objective">
               <textarea className={inputCls + ' h-24'} value={objective} onChange={(e) => { setObjective(e.target.value); setPlan(null); }} />
             </Field>
-            <Field label="Dataset" hint={<>Current: <span className="text-fg-2">{datasetLabel}</span></>}>
+            <Field label="Input files" hint="Logs, CSV exports, JUnit XML, OpenAPI JSON, requirements.txt, Python source, documents… (≤ 10 files, 5 MB each)">
+              {Object.keys(artifacts).length > 0 && (
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {Object.entries(artifacts).map(([name, text]) => (
+                    <span key={name} className="inline-flex items-center gap-1 rounded border border-line bg-elevated px-2 py-0.5 font-mono text-[11px] text-fg-2">
+                      {name} <span className="text-muted">{(new Blob([text]).size / 1024).toFixed(1)} KB</span>
+                      <button aria-label={`remove ${name}`} onClick={() => removeFile(name)} className="text-muted hover:text-err"><X className="h-3 w-3" /></button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <input type="file" multiple className="block w-full text-xs text-fg-2 file:mr-3 file:rounded file:border-0 file:bg-elevated file:px-3 file:py-1.5 file:text-fg-2"
+                onChange={(e) => addFiles(e.target.files)} />
+            </Field>
+            <Field label="Dataset CSV (incident analysis)" hint={<>Current: <span className="text-fg-2">{datasetLabel}</span></>}>
               <select className={inputCls} defaultValue="" onChange={(e) => pickSample(e.target.value)}>
                 <option value="">— none / upload below —</option>
                 {(samples.data ?? []).map((s) => (

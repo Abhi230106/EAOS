@@ -99,6 +99,8 @@ def test_narrative_number_check():
     facts = {"risk": {"confirmed": 11, "share_of_rows": 0.05}, "latency": 3512.4}
     assert unverified_numbers("11 anomalies, 5% of rows, peak 3512.4 ms", facts) == []
     assert unverified_numbers("11 anomalies cost $40000 over 3 hours", facts) == ["40000", "3"]
+    # list numbering is ignored, numbers inside list items are still checked
+    assert unverified_numbers("Actions:" + chr(10) + "1. Review 11 anomalies" + chr(10) + "2) Fix 7 hosts", facts) == ["7"]
 
 
 # ------------------------------------------------------------------ agents (no DB)

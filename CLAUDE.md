@@ -23,6 +23,8 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Backend dev server: `cd backend && python -m uvicorn app.main:app --reload --port 8000`
 - Frontend dev: `cd frontend && npm run dev` (http://127.0.0.1:5173; proxies `/api` to the API on 127.0.0.1:8000, override with `EAOS_API_URL`)
 - Frontend type-check / build: `cd frontend && npm run typecheck` / `npm run build` (runs `tsc` first)
+- Frontend tests: `cd frontend && npm test` (Vitest + Testing Library, jsdom)
+- Sample data: `python samples/generate.py` (incident CSVs) and `python samples/generate_bundles.py` (workflow bundles with planted ground truth)
 
 ## Conventions
 - Docker CLI may be missing from older shells' PATH; it lives in `C:\Program Files\Docker\Docker\resources\bin`.
