@@ -4,6 +4,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.run_schemas import (
@@ -13,6 +14,7 @@ from app.llm.gateway import LLMGateway, get_llm_gateway
 from app.planning.llm_planner import plan_objective
 from app.registry.catalog import agent_catalog
 from app.selection.selector import capability_view
+from app.db.models import AgentRow
 from app.db.repositories import RunRepository
 from app.db.session import get_session
 from app.runtime.run_manager import run_manager
@@ -25,6 +27,11 @@ async def _run_out(session: AsyncSession, run_id: uuid.UUID) -> RunOut:
     run = await RunRepository(session).require_run(run_id)
     out = RunOut.model_validate(run)
     out.active = run_manager.is_active(run_id)
+    ids = {t.assigned_agent_id for t in out.tasks if t.assigned_agent_id}
+    if ids:
+        keys = dict((await session.execute(select(AgentRow.id, AgentRow.agent_key).where(AgentRow.id.in_(ids)))).all())
+        for t in out.tasks:
+            t.assigned_agent_key = keys.get(t.assigned_agent_id)
     return out
 
 

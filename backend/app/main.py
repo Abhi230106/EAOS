@@ -12,6 +12,7 @@ from app.api.v1.runs import router as v1_runs_router
 from app.api.v1.selection import router as v1_selection_router
 from app.api.v1.llm import router as v1_llm_router
 from app.api.v1.stream import router as v1_stream_router
+from app.api.v1.system import router as v1_system_router
 from app.llm.gateway import close_llm_gateway
 from app.telemetry import otel
 from app.agents.builtin import builtin_agents
@@ -91,6 +92,7 @@ app.include_router(v1_runs_router, prefix="/api/v1")
 app.include_router(v1_selection_router, prefix="/api/v1")
 app.include_router(v1_llm_router, prefix="/api/v1")
 app.include_router(v1_stream_router, prefix="/api/v1")
+app.include_router(v1_system_router, prefix="/api/v1")
 
 if __name__ == "__main__":
     import uvicorn

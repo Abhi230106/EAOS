@@ -1,0 +1,85 @@
+// Typed client for /api/v1. Same-origin: the Vite dev server (and the Stage 11 container) proxies /api.
+import type {
+  Agent, AgentAttempt, AgentHealth, AgentMetrics, Attempt, Json, PlanOut, PlanSpec, Preview, Run, RunEvent,
+  RunSummary, Sample, SelectionDecision, Weights,
+} from './types';
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, message: string) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK', 'Cannot reach the EAOS API. Is the backend running on port 8000?');
+  }
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) {
+    if (data?.error) throw new ApiError(res.status, data.error.code, data.error.message);
+    if (Array.isArray(data?.detail)) {
+      // FastAPI request validation (422)
+      const msg = data.detail.map((d: { loc: unknown[]; msg: string }) => `${d.loc.slice(1).join('.')}: ${d.msg}`).join('; ');
+      throw new ApiError(res.status, 'INVALID_REQUEST', msg);
+    }
+    throw new ApiError(res.status, 'HTTP_' + res.status, text || res.statusText);
+  }
+  return data as T;
+}
+
+const v1 = '/api/v1';
+const get = <T,>(p: string) => request<T>('GET', v1 + p);
+
+export interface RunCreate {
+  plan?: PlanSpec; objective?: string; planner?: 'auto' | 'llm' | 'rule'; dataset_csv?: string | null;
+  max_parallel?: number | null; weights?: Weights | null;
+}
+
+export const api = {
+  ready: () => request<{ status: string; checks: { database: Json } }>('GET', '/health/ready'),
+  overview: () => get<Json>('/overview'),
+  settings: () => get<Json>('/settings'),
+  samples: () => get<Sample[]>('/samples'),
+  sample: (name: string) => get<{ name: string; csv: string }>(`/samples/${encodeURIComponent(name)}`),
+
+  agents: () => get<Agent[]>('/agents'),
+  agent: (key: string) => get<Agent>(`/agents/${key}`),
+  agentHealth: (key: string) => get<AgentHealth>(`/agents/${key}/health?limit=20`),
+  agentMetrics: (key: string) => get<AgentMetrics>(`/agents/${key}/metrics`),
+  agentAttempts: (key: string) => get<AgentAttempt[]>(`/agents/${key}/attempts?limit=20`),
+  checkAgent: (key: string) => request<Json>('POST', `${v1}/agents/${key}/health-check`),
+  setEnabled: (key: string, enabled: boolean) => request<Agent>('PATCH', `${v1}/agents/${key}`, { enabled }),
+  registerAgent: (contract: Json) => request<Agent>('POST', `${v1}/agents`, contract),
+  deleteAgent: (key: string) => request<void>('DELETE', `${v1}/agents/${key}`),
+  capabilities: () => get<{ capability: string; agents: string[] }[]>('/capabilities'),
+
+  plan: (body: { objective: string; dataset_csv?: string | null; planner: string }) =>
+    request<PlanOut>('POST', `${v1}/plans`, body),
+  createRun: (body: RunCreate) => request<Run>('POST', `${v1}/runs`, body),
+  runs: (limit = 50) => get<RunSummary[]>(`/runs?limit=${limit}`),
+  run: (id: string) => get<Run>(`/runs/${id}`),
+  cancelRun: (id: string) => request<Run>('POST', `${v1}/runs/${id}/cancel`),
+  events: (id: string) => get<RunEvent[]>(`/runs/${id}/events?limit=2000`),
+  attempts: (id: string, key: string) => get<Attempt[]>(`/runs/${id}/tasks/${key}/attempts`),
+  selections: (id: string) => get<SelectionDecision[]>(`/runs/${id}/selections`),
+  context: (id: string) => get<Record<string, Json>>(`/runs/${id}/context`),
+  preview: (required_capabilities: string[], weights?: Weights | null) =>
+    request<Preview>('POST', `${v1}/selection/preview`, { required_capabilities, weights: weights ?? undefined }),
+
+  llmHealth: () => get<{ default_provider: string; providers: Record<string, Json> }>('/llm/health'),
+  llmUsage: () => get<{ totals: Json[]; recent: Json[] }>('/llm/usage?limit=50'),
+};
+
+export function wsUrl(path: string): string {
+  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${proto}://${window.location.host}${v1}${path}`;
+}

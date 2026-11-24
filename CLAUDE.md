@@ -11,7 +11,7 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
   - `llm/` model gateway (`get_llm_gateway()`; Ollama + optional OpenAI-compatible cloud; every call recorded in `llm_usage`). LLM output is always labelled `model_generated`
   - `registry/`, `selection/`, `planning/` (RulePlanner), `compiler/` (TaskGraph), `runtime/` (engine), `context/`, `telemetry/` (tracer), `tools/`, `agents/`, `api/`
 - `docker-compose.yml` — Postgres (Stage 2); api/web services come in Stage 11.
-- `frontend/` — React 18 + Vite (currently JSX; migrating to TS + Tailwind).
+- `frontend/` — React 18 + Vite + TypeScript (strict) + Tailwind v4. `src/lib/` (typed `api.ts`, `stream.ts` WebSocket hook, `types.ts`), `src/components/` (ui kit, `Dag` on React Flow, `EventLog`, `Layout`), `src/pages/` (9 screens). Talks only to `/api/v1` through the Vite proxy.
 - `docs/` — `architecture.md` (target), `implementation-status.md` (audit), `decisions.md` (ADRs), `roadmap.md`.
 - `scratch/` — ad-hoc scripts, not tests.
 
@@ -21,8 +21,8 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Install backend deps: `pip install -r backend/requirements-dev.txt` (runtime pins in `requirements.txt`)
 - Backend tests: `python -m pytest backend -q` from repo root, or `python -m pytest -q` inside `backend/` (config in `backend/pytest.ini`). `db`-marked tests use `eaos_test`, rebuild the schema via Alembic each session, and skip if Postgres is down
 - Backend dev server: `cd backend && python -m uvicorn app.main:app --reload --port 8000`
-- Frontend dev: `cd frontend && npm run dev` (http://localhost:5173)
-- Frontend build: `cd frontend && npm run build`
+- Frontend dev: `cd frontend && npm run dev` (http://127.0.0.1:5173; proxies `/api` to the API on 127.0.0.1:8000, override with `EAOS_API_URL`)
+- Frontend type-check / build: `cd frontend && npm run typecheck` / `npm run build` (runs `tsc` first)
 
 ## Conventions
 - Docker CLI may be missing from older shells' PATH; it lives in `C:\Program Files\Docker\Docker\resources\bin`.
@@ -51,4 +51,6 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Legacy `runtime/engine.py` has an artificial `asyncio.sleep(0.4)` per task.
 - v1 agents: Data Analyst (`initial_agents.py`) and the incident agents in `agents/incident.py` (subclasses of the legacy classes; same ids). Visualization, Coordinator and Text Summarizer are legacy-only. A v1 agent implements `run(ctx) -> AgentResult`, reads inputs only from `ctx.inputs`/`ctx.dataset_csv`, uses tools only via `ctx.tools.call`, calls models only via `ctx.generate(...)`, returns `summary` + `findings`, and sets `findings_kind` truthfully.
 - `samples/` holds synthetic datasets with injected ground truth (`samples/generate.py`); end-to-end tests assert against it.
-- `FinalResultView.jsx` reads outputs by fixed IDs T1–T6 and has hardcoded fallback text.
+- Legacy unversioned routes (`/agents`, `/orchestrate`, …) still exist, marked `Deprecation: true`; no UI uses them. Removal awaits owner approval.
+- `README.md` still describes the original Antigravity build; it is rewritten with the Stage 11 Docker instructions.
+- Frontend UI conventions: show provenance with `KindBadge`; computed = accent colour, model-generated = `text-model`; never display a number the API did not return.

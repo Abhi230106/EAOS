@@ -52,3 +52,10 @@ def test_cors_only_allows_configured_origins():
             headers={"Origin": "http://evil.example", "Access-Control-Request-Method": "GET"},
         )
         assert "access-control-allow-origin" not in blocked.headers
+
+
+def test_legacy_routes_are_marked_deprecated_but_health_is_not():
+    with TestClient(app) as c:
+        legacy = c.get("/agents")
+        assert legacy.headers["Deprecation"] == "true" and "/api/v1" in legacy.headers["Link"]
+        assert "Deprecation" not in c.get("/health/live").headers

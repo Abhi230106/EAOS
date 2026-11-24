@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Palette carried over from the original UI (dark navy, restrained blue). */
+@theme {
+  --color-bg: #050912;
+  --color-surface: #0a111c;
+  --color-elevated: #0e1724;
+  --color-line: #1b2a3a;
+  --color-line-strong: #2a3f55;
+  --color-accent: #8cc8ff;
+  --color-accent-dim: #527a9f;
+  --color-fg: #f1f5f9;
+  --color-fg-2: #a7b4c3;
+  --color-muted: #64748b;
+  --color-ok: #6fcf97;
+  --color-warn: #d9b96e;
+  --color-err: #d97878;
+  --color-model: #c4a7e7; /* model-generated content */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Consolas, Menlo, monospace;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-bg text-fg font-sans antialiased; }
+::selection { background: rgb(140 200 255 / 0.25); }
+
+/* React Flow, dark */
+.react-flow__attribution { display: none; }
+.react-flow__controls-button { background: var(--color-elevated); border-color: var(--color-line); fill: var(--color-fg-2); }
+.react-flow__controls-button:hover { background: var(--color-line); }

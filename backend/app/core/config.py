@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     OTEL_EXPORTER: Literal["none", "console", "otlp"] = "none"
     OTEL_SERVICE_NAME: str = "eaos"
 
+    # Synthetic demo datasets served by GET /api/v1/samples
+    SAMPLES_DIR: str = str(_BACKEND_DIR.parent / "samples")
+
     # Comma-separated in the environment, e.g. CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
     CORS_ORIGINS: Annotated[list[str], NoDecode] = [
         "http://localhost:5173",

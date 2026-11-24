@@ -50,6 +50,7 @@ class _Orm(BaseModel):
 
 
 class RunTaskOut(_Orm):
+    id: uuid.UUID
     task_key: str
     title: str
     description: str
@@ -60,6 +61,7 @@ class RunTaskOut(_Orm):
     optional: bool
     attempt_count: int
     assigned_agent_id: uuid.UUID | None
+    assigned_agent_key: str | None = None
     output: dict[str, Any] | None
     findings_kind: FindingsKind | None
     error: dict[str, Any] | None

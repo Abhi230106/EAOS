@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from app.db.session import database_status
 from typing import List, Dict, Any
 from app.contracts.workflow import (
@@ -11,7 +11,17 @@ from app.runtime.engine import orchestration_engine
 from app.telemetry.tracer import execution_tracer
 from app.context.shared_context import shared_context
 
-router = APIRouter()
+_SUCCESSOR = {"/health/live": None, "/health/ready": None}
+
+
+def _mark_deprecated(request: Request, response: Response) -> None:
+    """Legacy unversioned API (pre-Stage 4 engine). No UI uses it since Stage 10; health probes stay."""
+    if request.url.path not in _SUCCESSOR:
+        response.headers["Deprecation"] = "true"
+        response.headers["Link"] = '</api/v1>; rel="successor-version"'
+
+
+router = APIRouter(dependencies=[Depends(_mark_deprecated)])
 
 @router.get("/health")
 def get_health():

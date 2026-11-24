@@ -43,6 +43,7 @@ def test_data_analyst_run_produces_computed_profile(client):
     assert run["state"] == "SUCCEEDED"
     task = run["tasks"][0]
     assert task["state"] == "SUCCEEDED" and task["findings_kind"] == "computed"
+    assert task["assigned_agent_key"] == "agent-data-analyst"
     out = task["output"]
     assert out["rows"] == 4 and out["missing_values"]["errors"] == 1  # really counted, not assumed 0
     assert out["statistics"]["latency_ms"]["max"] == 3500.0
