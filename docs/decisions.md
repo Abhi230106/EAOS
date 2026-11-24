@@ -67,3 +67,10 @@ Python agent code can't live in a database, so `AgentCatalog` holds loaded imple
 * **Attribution.** Failures with code INVALID_INPUT, CANCELLED or INTERNAL don't count against an agent, because they describe the request or the platform.
 * **Relative latency.** Performance is ref/(ref+p50) against the candidates' median, so it is unit-free and 0.5 means "typical". Agents without history get exactly 0.5 and the decision says so (`latency_history: false`).
 * **Known limits (Part I).** Load is per process (no shared state until Redis, D-04). The agent chosen for a task is kept for all of its retries; failing over to the next-ranked agent on retry is a possible later improvement. Metrics are recomputed per decision (one indexed query per eligible agent), which is fine at Part I scale; a materialised view is the upgrade path.
+
+### D-18 Model gateway behaviour — Accepted 2026-11-24
+* **No silent provider fallback.** If the requested provider is unavailable the call fails with the reason. Falling back would change which model produced the text, and the provenance of model-generated content must stay accurate. Callers that can degrade (rule planner, report without narrative) decide that themselves.
+* **Structured output = constrain, then validate.** Ollama receives the JSON Schema as `format`; the cloud adapter uses `json_object` mode (the most widely supported). In both cases the reply is parsed and validated with Pydantic; an invalid reply is sent back with the error and retried immediately (no backoff); transport failures back off.
+* **Usage is per provider call**, including failed and rejected calls, so the table shows what was really spent. `cost_usd` is 0 for local models, computed from configured per-million-token prices for cloud, and NULL when no price is configured.
+* **Local-only default.** `LLM_DEFAULT_PROVIDER=ollama`; the cloud adapter is created only when a key is present. Tests never touch a real model (httpx `MockTransport`).
+* **Cold start.** The first call to a local 7B model took about 53 s on the development machine (model load). LLM-dependent steps need timeouts sized for that (default `LLM_TIMEOUT_S=120`).

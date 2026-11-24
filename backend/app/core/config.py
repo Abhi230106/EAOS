@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -36,6 +36,20 @@ class Settings(BaseSettings):
     TEST_DATABASE_URL: str = "postgresql+asyncpg://eaos:eaos_dev@localhost:5433/eaos_test"
     DB_POOL_SIZE: int = Field(default=10, ge=1, le=100)
     DB_ECHO: bool = False
+
+    # Model gateway (D-08). Local-only unless LLM_CLOUD_API_KEY is set.
+    LLM_DEFAULT_PROVIDER: Literal["ollama", "cloud"] = "ollama"
+    LLM_TIMEOUT_S: float = Field(default=120.0, gt=0, le=600)
+    LLM_MAX_ATTEMPTS: int = Field(default=3, ge=1, le=10)
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "qwen2.5:7b"
+    # Any OpenAI-compatible chat-completions endpoint (OpenAI, Groq, Together, OpenRouter, vLLM, ...)
+    LLM_CLOUD_BASE_URL: str = "https://api.openai.com/v1"
+    LLM_CLOUD_API_KEY: SecretStr | None = None
+    LLM_CLOUD_MODEL: str | None = None
+    # Optional prices (USD per million tokens). Without them cost_usd is recorded as NULL, never guessed.
+    LLM_CLOUD_PRICE_IN_PER_MTOK: float | None = Field(default=None, ge=0)
+    LLM_CLOUD_PRICE_OUT_PER_MTOK: float | None = Field(default=None, ge=0)
 
     # Comma-separated in the environment, e.g. CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
     CORS_ORIGINS: Annotated[list[str], NoDecode] = [

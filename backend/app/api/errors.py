@@ -20,6 +20,8 @@ _STATUS = {
     ErrorCode.NO_ELIGIBLE_AGENT: 422,
     ErrorCode.DATABASE_UNAVAILABLE: 503,
     ErrorCode.PROVIDER_UNAVAILABLE: 503,
+    ErrorCode.OUTPUT_VALIDATION_FAILED: 502,  # an upstream model returned unusable output
+    ErrorCode.TIMEOUT: 504,
 }
 
 

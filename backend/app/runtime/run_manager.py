@@ -39,6 +39,7 @@ from app.contracts.agent import AgentError, AgentResult, RetryPolicy
 from app.contracts.enums import RunState, TaskState
 from app.contracts.plan import PlanSpec
 from app.contracts.selection import SelectionWeights
+from app.core.backoff import backoff_delay  # noqa: F401 (re-exported)
 from app.core.errors import EAOSError, ErrorCode
 from app.core.logging import get_logger
 from app.db.models import DatasetRow, RunRow, TaskAttemptRow
@@ -54,12 +55,6 @@ logger = get_logger(__name__)
 TERMINAL_RUN_STATES = {RunState.SUCCEEDED, RunState.PARTIALLY_SUCCEEDED, RunState.FAILED, RunState.CANCELLED}
 MAX_DATASET_BYTES = 5 * 1024 * 1024
 INTERRUPTED_MESSAGE = "the API process stopped while this run was in progress; it was not resumed"
-
-
-def backoff_delay(policy: RetryPolicy, failed_attempts: int, rng: random.Random) -> float:
-    """Exponential backoff capped at ``max_delay_s``; with jitter, uniform in [d/2, d] ("equal jitter")."""
-    delay = min(policy.max_delay_s, policy.base_delay_s * (2 ** (failed_attempts - 1)))
-    return delay / 2 + rng.uniform(0, delay / 2) if policy.jitter else delay
 
 
 def _err(code: ErrorCode, message: str, retryable: bool | None = None, **extra: Any) -> dict[str, Any]:
