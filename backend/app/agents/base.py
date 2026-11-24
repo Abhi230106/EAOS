@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
-from app.contracts.agent import AgentContract, RetryPolicy
+from app.contracts.agent import AgentContract, AgentResult, RetryPolicy
 from app.contracts.enums import AgentStatus, RuntimeType
 from app.contracts.workflow import Agent as AgentModel, Task
 
@@ -127,6 +127,20 @@ class BaseAgent(ABC):
             status=self.status,
             execution_count=self.execution_count
         )
+
+    # ------------------------------------------------------------ v1 runtime
+    @property
+    def supports_task_context(self) -> bool:
+        """True if this agent implements ``run`` (the v1 interface the run manager calls).
+
+        Legacy agents only implement ``execute`` (SharedContext + magic keys) and
+        are rejected by v1 selection with a stated reason until ported (Stage 8).
+        """
+        return type(self).run is not BaseAgent.run
+
+    async def run(self, ctx: Any) -> AgentResult:
+        """Execute one attempt of a task. ``ctx`` is an ``app.runtime.context.TaskContext``."""
+        raise NotImplementedError(f"{type(self).__name__} has not been ported to the v1 task-context interface")
 
     @abstractmethod
     async def execute(

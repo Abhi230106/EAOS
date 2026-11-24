@@ -72,7 +72,7 @@ class TaskSpec(BaseModel):
 class PlanSpec(BaseModel):
     objective: str = Field(min_length=1)
     tasks: list[TaskSpec] = Field(min_length=1)
-    planner: Literal["rule", "llm"]
+    planner: Literal["rule", "llm", "manual"]  # manual = submitted directly via the API
     model: str | None = None
     rationale: str | None = None
 

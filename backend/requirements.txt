@@ -9,6 +9,7 @@ SQLAlchemy==2.0.48  # ORM, async (D-03)
 asyncpg==0.32.0  # PostgreSQL async driver (D-03)
 greenlet==3.3.2  # required by SQLAlchemy asyncio
 alembic==1.20.1  # schema migrations (D-03)
+jsonschema==4.26.0  # agent input/output contract validation (D-16)
 pandas==2.3.3
 numpy==2.2.6
 python-multipart==0.0.22

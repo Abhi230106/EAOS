@@ -1,7 +1,10 @@
 import asyncio
+import math
 import re
 from typing import List, Dict, Any
 from app.agents.base import BaseAgent
+from app.contracts.agent import AgentResult
+from app.core.errors import ErrorCode
 
 def build_comprehensive_document_summary(text_snippets: List[str], total_records: int) -> str:
     """Generates an extensive, multi-paragraph, highly detailed executive summary from extracted document snippets."""
@@ -123,6 +126,46 @@ class DataAnalystAgent(BaseAgent):
             "summary": f"Successfully profiled dataset: {dataset['total_rows']} rows, {len(dataset['columns'])} attributes with 0 missing values."
         }
         return output
+
+    async def run(self, ctx) -> AgentResult:
+        """v1 interface: profile the CSV given as input ``csv`` or the run's dataset.
+
+        Every number in the output is computed from the data. Unlike the legacy
+        path, no sample dataset is substituted when input is missing.
+        """
+        csv_text = ctx.inputs.get("csv") or ctx.dataset_csv
+        if not csv_text or not str(csv_text).strip():
+            return AgentResult.fail(ErrorCode.INVALID_INPUT, "no dataset: pass input 'csv' or a run dataset",
+                                    retryable=False)
+        dataset = await asyncio.to_thread(ctx.tools.call, "file_tool", "load_csv_data", csv_content=csv_text)
+        if dataset["columns"] == ["line_no", "document_text"]:
+            return AgentResult.fail(ErrorCode.INVALID_INPUT, "input is not a parseable CSV table", retryable=False)
+
+        records = dataset["records"]
+
+        def _missing(v: Any) -> bool:
+            return v is None or (isinstance(v, float) and math.isnan(v))
+
+        missing = {col: sum(1 for r in records if _missing(r.get(col))) for col in dataset["columns"]}
+        stats = {}
+        for col in dataset["numeric_columns"]:
+            values = [float(r[col]) for r in records if not _missing(r.get(col))]
+            stats[col] = ctx.tools.call("python_calc", "calculate_stats", numbers=values)
+        ctx.emit("profiled dataset", rows=dataset["total_rows"], numeric_columns=len(stats))
+        head = [{k: (None if _missing(v) else (v.item() if hasattr(v, "item") else v)) for k, v in r.items()}
+                for r in records[:5]]
+        total_missing = sum(missing.values())
+        return AgentResult.ok({
+            "rows": dataset["total_rows"],
+            "columns": len(dataset["columns"]),
+            "column_names": dataset["columns"],
+            "numeric_columns": dataset["numeric_columns"],
+            "missing_values": missing,
+            "statistics": stats,
+            "head": head,
+            "summary": f"Profiled {dataset['total_rows']} rows x {len(dataset['columns'])} columns; "
+                       f"{total_missing} missing value(s).",
+        })
 
 
 class AnomalyDetectionAgent(BaseAgent):

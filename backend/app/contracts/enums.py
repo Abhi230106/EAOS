@@ -41,7 +41,9 @@ TASK_TRANSITIONS: dict[TaskState, frozenset[TaskState]] = {
             TaskState.CANCELLED,
         }
     ),
-    TaskState.RETRYING: frozenset({TaskState.RUNNING, TaskState.CANCELLED}),
+    # RETRYING -> FAILED: the backoff was interrupted by a non-retryable problem
+    # (e.g. the process restarted); the task is not silently cancelled.
+    TaskState.RETRYING: frozenset({TaskState.RUNNING, TaskState.FAILED, TaskState.CANCELLED}),
     TaskState.SUCCEEDED: frozenset(),
     TaskState.FAILED: frozenset(),
     TaskState.TIMED_OUT: frozenset(),

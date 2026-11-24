@@ -42,9 +42,10 @@ Final-year project: an agent orchestration control plane + runtime. Originally b
 - Keep `docs/implementation-status.md` current when a module's status changes.
 
 ## Known traps in the current code (until fixed)
-- `SharedContext` maps bare task IDs ("T1") globally → concurrent runs corrupt each other.
-- Legacy `selection/discovery.py` (used by `/orchestrate`) has no eligibility filter; an unrelated agent is chosen when nothing matches. `/api/v1/discovery` is correct; the engine switches over in Stages 4–5.
+- Legacy `SharedContext` maps bare task IDs ("T1") globally → concurrent `/orchestrate` runs corrupt each other. The v1 runtime (`/api/v1/runs`, `runtime/run_manager.py`) does not use it.
+- Legacy `selection/discovery.py` (used by `/orchestrate`) has no eligibility filter; an unrelated agent is chosen when nothing matches. v1 uses `runtime/selector.py` (eligibility only; ranking is a placeholder until Stage 5).
 - Two registries coexist until Stage 10: legacy in-memory `agent_registry` (legacy routes/engine) and DB-backed `/api/v1` via `agent_catalog`. Built-ins come from `app/agents/builtin.py` for both.
 - `FileTool.load_csv_data` silently substitutes a sample dataset for empty input.
-- `runtime/engine.py` has an artificial `asyncio.sleep(0.4)` per task.
+- Legacy `runtime/engine.py` has an artificial `asyncio.sleep(0.4)` per task.
+- Only `agent-data-analyst` implements the v1 `run(ctx)`; the other built-ins are rejected by v1 selection ("not ported") until Stage 8. Port an agent by implementing `run` returning `AgentResult`, reading inputs only from `ctx.inputs`/`ctx.dataset_csv` and tools only via `ctx.tools.call`.
 - `FinalResultView.jsx` reads outputs by fixed IDs T1–T6 and has hardcoded fallback text.
