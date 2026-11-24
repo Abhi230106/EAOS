@@ -101,9 +101,8 @@ def _agents_block(view: CapabilityView) -> str:
     for a in view.runnable_agents:
         outputs = sorted(a.output_fields) if a.output_fields is not None else "not declared"
         inputs = sorted(a.input_fields) if a.input_fields is not None else "not declared"
-        files = f" File-name inputs: {sorted(a.artifact_inputs)}." if a.artifact_inputs else ""
         lines.append(f"- agent '{a.agent_key}', capabilities {sorted(a.capabilities)}: {a.description} "
-                     f"Accepts inputs: {inputs}.{files} Outputs: {outputs}.")
+                     f"Accepts inputs: {inputs}. Outputs: {outputs}.")
     return "\n".join(lines)
 
 
@@ -115,6 +114,15 @@ def describe_artifacts(artifacts: dict[str, str] | None) -> str:
         first = text.strip().splitlines()[0][:100] if text.strip() else ""
         lines.append(f"- {name} ({len(text.encode('utf-8'))} bytes; first line: {first!r})")
     return "\n".join(lines)
+
+
+def _file_inputs(view: CapabilityView) -> str:
+    """Input names that are file names for every agent accepting them (D-31). Listed once in the rules: marking
+    them per agent made the model add tasks that only "load" files (measured in docs/evaluation.md)."""
+    agents = view.runnable_agents
+    marked = {n for a in agents for n in a.artifact_inputs}
+    names = sorted(n for n in marked if all(n in a.artifact_inputs for a in agents if n in (a.input_fields or ())))
+    return ", ".join(f"'{n}'" for n in names) or "none"
 
 
 def build_messages(objective: str, dataset_csv: str | None, view: CapabilityView,
@@ -131,9 +139,10 @@ def build_messages(objective: str, dataset_csv: str | None, view: CapabilityView
         "4. input_refs (optional): input name -> '<upstream_key>.<output_field>'. The input name must be one "
         "the consuming agent Accepts, the upstream task must be in depends_on, and output_field must be one "
         "of the upstream agent's Outputs (a top-level field). Agents read the run's dataset themselves, so "
-        "do not pass it as an input. An agent's File-name inputs take artifact file names from 'Artifacts', "
-        "only through input_values (e.g. {\"source\": \"app.log\"}); never wire another task's output into "
-        "them.\n"
+        f"do not pass it as an input. File-name inputs ({_file_inputs(view)}) take artifact file names from "
+        "'Artifacts', only through input_values (e.g. {\"source\": \"app.log\"}); never wire another task's output into "
+        "them. Every agent reads its own files, so never add a task that only loads or profiles a file for "
+        "another agent.\n"
         "5. A task's title and description must describe what its agent actually does (see the agent "
         "descriptions). Never name a task after work its agent cannot do. Do not give one agent several "
         "tasks that repeat the same work.\n"

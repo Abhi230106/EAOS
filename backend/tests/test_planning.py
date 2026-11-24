@@ -239,8 +239,8 @@ def test_file_name_inputs_accept_only_supplied_artifact_names():
     assert len(missing) == 1 and "['usage.csv'] was not provided" in missing[0]
     assert check_plan(plan({"source": "utilization.csv", "sources": ["billing.csv"]}), view, names) == []
     assert check_plan(plan({"source": "anything.csv"}), view) == []  # names unknown: not checked
-    prompt = build_messages("o", None, view, {"utilization.csv": "x"})[1]["content"]
-    assert "File-name inputs: ['source', 'sources']" in prompt
+    prompt = build_messages("o", None, view, {"utilization.csv": "x"})[0]["content"]
+    assert "File-name inputs ('source', 'sources')" in prompt
 
 
 def test_literal_inputs_are_checked_against_the_agent_input_schema():
