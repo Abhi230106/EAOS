@@ -45,7 +45,11 @@ def choose_workflow(objective: str, artifact_names: list[str]) -> str | None:
             return wf
     scores = {wf: len(_has(artifact_names, *pats)) for wf, pats in _WORKFLOW_FILES.items() if wf != "summary"}
     best = max(scores.items(), key=lambda kv: kv[1]) if scores else (None, 0)
-    return best[0] if best[1] else None
+    if best[1]:
+        return best[0]
+    # Nothing but documents (e.g. "have a look at this" + design.md): summarising is the only workflow that fits.
+    # Checked last, because .txt files also appear in other workflows (git_log.txt).
+    return "summary" if _has(artifact_names, *_WORKFLOW_FILES["summary"]) else None
 
 
 def _task(key: str, title: str, caps: list[str], *, deps: list[str] | None = None, inputs: dict[str, Any] | None = None,

@@ -296,7 +296,7 @@ def test_run_from_objective_plans_then_executes(api):
         res = c.post("/api/v1/runs", json={"objective": "profile the data", "dataset_csv": CSV})
         assert res.status_code == 202
         run_id = res.json()["id"]
-        for _ in range(200):
+        for _ in range(600):  # up to 30 s: this polls, so a loaded machine must not make it flaky
             run = c.get(f"/api/v1/runs/{run_id}").json()
             if not run["active"]:
                 break
@@ -315,3 +315,11 @@ def test_run_request_needs_exactly_one_of_plan_or_objective(api):
         assert c.post("/api/v1/runs", json={}).status_code == 422
         rule = c.post("/api/v1/plans", json={"objective": "detect anomalies and chart them", "planner": "rule"}).json()
     assert rule["planner_used"] == "rule" and rule["warnings"]
+
+
+def test_vague_request_with_only_a_document_is_summarised():
+    """Evaluation finding: the rule planner's one miss (vague wording + only a Markdown document)."""
+    from app.planning.workflows import choose_workflow
+    assert choose_workflow("Have a look at these files and tell me what matters.", ["document.md"]) == "summary"
+    assert choose_workflow("Have a look at these files", ["git_log.txt", "junit.xml"]) == "release"  # not summary
+    assert choose_workflow("Have a look at these files", ["data.bin"]) is None
