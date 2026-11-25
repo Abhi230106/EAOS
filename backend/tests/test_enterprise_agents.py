@@ -189,7 +189,9 @@ def test_access_review_finds_every_planted_violation():
 def test_bundle_objectives_pick_their_workflow(name, expected):
     meta, files = bundle(name)
     assert choose_workflow(meta["objective"], list(files)) == expected
-    assert choose_workflow("please look at this", list(files)) == (None if expected == "summary" else expected)
+    # vague wording: chosen from the files alone; a lone document is summarised (09aa987; was None, which fell to
+    # the generic dataset template)
+    assert choose_workflow("please look at this", list(files)) == expected
 
 
 def test_release_template_only_includes_checks_with_inputs():
