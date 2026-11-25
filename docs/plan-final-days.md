@@ -1,6 +1,6 @@
 # Plan for the final days (written 2026-11-25, night)
 
-Deadline: about 4 days from 2026-11-25, so **submission around 2026-11-29**. Rule for these days: **no new big
+Deadline: about 4 days from 2026-11-25, so **submission around 2026-11-29**. (Day labels corrected on 2026-11-25: Day 1 is 25 Nov; the machine clock confirmed the date.) Rule for these days: **no new big
 features.** Finish, verify, document, rehearse. Every item has a "done when" so progress is checkable.
 
 ## State at the end of 2026-11-25
@@ -16,7 +16,7 @@ features.** Finish, verify, document, rehearse. Every item has a "done when" so 
 
 | Date | Done | Notes |
 |---|---|---|
-| 2026-11-26 | Day 1 items 2-6 | **Fresh clone** (item 2): works from the README on a new database (smoke 13/13, LLM path OK); found and fixed two gaps (the example API key was accepted; key generation needed backend packages), plus settings errors no longer echo values (`c1303bc`). **Re-verified** (3): 225 backend, 27 frontend, 18 harness tests. **Architecture doc** rewritten to match the code (4, `67b93fd`). **Diagrams** (5): five generated SVGs, checked by eye (`26dfa27`). **Rule-planner miss** fixed (6, `09aa987` + `c8b943e`). Item 1 (owner looks at the Fault injection card) still open. Final evaluation run 6 on the final code: see docs/evaluation.md. |
+| 2026-11-25 | Day 1 items 2-6 | **Fresh clone** (item 2): works from the README on a new database (smoke 13/13, LLM path OK); found and fixed two gaps (the example API key was accepted; key generation needed backend packages), plus settings errors no longer echo values (`c1303bc`). **Re-verified** (3): 225 backend, 27 frontend, 18 harness tests. **Architecture doc** rewritten to match the code (4, `67b93fd`). **Diagrams** (5): five generated SVGs, checked by eye (`26dfa27`). **Rule-planner miss** fixed (6, `09aa987` + `c8b943e`). Item 1 (owner looks at the Fault injection card) still open. **Evaluation runs 6 and 7**: run 6 caught a D-32 regression (the LLM prompt listed all 48 instances; LLM exact 44%), fixed in `0e1dbeb`; run 7 on the final code: rule planner 24/24, LLM 85% produced / 62% exact, detection 167/170, faults 5/5 (docs/evaluation.md). |
 
 ## Open question for the owner (ask first thing)
 
@@ -24,7 +24,7 @@ features.** Finish, verify, document, rehearse. Every item has a "done when" so 
   check). The report plan below assumes a standard final-year structure until answered.
 * Is there a GitHub repository to push to? (CI only makes sense with one; never push without asking.)
 
-## Day 1 — 2026-11-26: make sure it works anywhere, and fix the docs that are stale
+## Day 1 — 2026-11-25: make sure it works anywhere, and fix the docs that are stale
 
 | # | Task | Est. | Done when |
 |---|---|---|---|
@@ -35,7 +35,7 @@ features.** Finish, verify, document, rehearse. Every item has a "done when" so 
 | 5 | Diagrams for the report and slides: system architecture, run lifecycle (task states), planning pipeline (LLM -> corrections -> compiler -> repair -> fallback), routing (eligibility -> ranking -> Thompson -> failover), evaluation method | 2 h | SVG/PNG files in `docs/diagrams/`, readable in light and dark |
 | 6 | Small fix (optional, 1 h): rule planner treats a vague request with only a Markdown document as a summary request (the one rule-planner miss, 23/24) | 1 h | test added; quick evaluation shows 24/24 |
 
-## Day 2 — 2026-11-27: the report (draft)
+## Day 2 — 2026-11-26: the report (draft)
 
 | # | Task | Est. | Done when |
 |---|---|---|---|
@@ -43,7 +43,7 @@ features.** Finish, verify, document, rehearse. Every item has a "done when" so 
 | 8 | Draft chapters: Introduction and problem; literature/related work (agent frameworks, orchestration, bandit routing, LLM planning); requirements; architecture and design (from docs + diagrams); implementation (per module); testing; evaluation (from docs/evaluation.md, numbers copied only from committed results); limitations; future work (Part II roadmap) | 6 h | full draft exists; every number traceable to a results file |
 | 9 | Screenshots for the report: overview, workflow builder, live run graph, routing inspector, agent page with fault injection, evaluation tables | 1 h | images in `docs/screenshots/` |
 
-## Day 3 — 2026-11-28: finish the report, make the slides, prepare the demo
+## Day 3 — 2026-11-27: finish the report, make the slides, prepare the demo
 
 | # | Task | Est. | Done when |
 |---|---|---|---|
@@ -52,7 +52,7 @@ features.** Finish, verify, document, rehearse. Every item has a "done when" so 
 | 12 | **Demo script** with timings and a fallback (screenshots / recorded video if the laptop or Ollama misbehaves) | 1 h | script in `docs/demo-script.md`; backup recording made |
 | 13 | Viva preparation: likely questions and honest answers (see list below) | 1 h | `docs/viva-notes.md` |
 
-## Day 4 — 2026-11-29: rehearse and buffer
+## Day 4 — 2026-11-28: rehearse and buffer
 
 | # | Task | Est. | Done when |
 |---|---|---|---|
@@ -74,7 +74,7 @@ agents, persistent memory, real-world data evaluation, load testing.
 ## Likely viva questions (prepare honest answers)
 
 * Where is the AI? (LLM planning with validation, summaries, postmortem narratives; computed agents by design; evaluation shows why LLM output must be checked.)
-* Why is the LLM planner worse than the rule planner, and why keep it? (Measured 56% vs 96% exact; the rule planner is the fallback; LLM handles requests no template covers.)
+* Why is the LLM planner worse than the rule planner, and why keep it? (Run 7: 62% vs 100% exact, 85% vs 100% of plans produced; the rule planner is the fallback; LLM handles requests no template covers.)
 * All data is synthetic: how do you know it works? (Planted ground truth makes accuracy measurable; fresh noise seeds; limits stated.)
 * Are the two agent instances really different? (Same code; differences come from runtime conditions, created in tests by labelled fault injection; the study measures routing, not agent quality.)
 * What happens if the server restarts mid-run? (Run marked FAILED, not resumed; distributed workers are future work.)

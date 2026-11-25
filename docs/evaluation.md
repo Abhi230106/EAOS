@@ -51,7 +51,7 @@ The API key is read like the smoke test does (`--api-key`, `$EAOS_API_KEY`, or t
 
 ## Results
 
-Five full runs are committed under `evaluation/results/`, each against the API image built from the code named. Each
+Seven full runs are committed under `evaluation/results/`, each against the API image built from the code named. Each
 run: 5 noise seeds, 2 LLM samples per objective, local `qwen2.5:7b`, about 10 minutes on the development laptop. The
 table is produced by a script from the committed `results.json` files; each run's `report.md` has the detail.
 
@@ -62,6 +62,8 @@ table is produced by a script from the committed `results.json` files; each run'
 | 3 D-30 | `20261124T210608Z` | `e8a39ee` | 98% (167/170) | 96% (23/24) | 85% (41/48) | 56% (27/48) | 67% (10/15) | 5/6 runs, 27/34 checks | 100% (5/5) |
 | 4 D-31 draft | `20261124T213114Z` | `f43f797`: file-name inputs, listed per agent in the prompt | 98% (167/170) | 96% (23/24) | 81% (39/48) | 44% (21/48) | 83% (10/12) | 5/6 runs, 21/21 checks | 100% (5/5) |
 | 5 D-31 | `20261124T215606Z` | `dca789e`: file-name inputs, listed once | 98% (167/170) | 96% (23/24) | 90% (43/48) | 56% (27/48) | 46% (6/13) | 5/6 runs, 30/34 checks | 100% (5/5) |
+| 6 D-32 | `20261125T102400Z` | `c8b943e`: 2 instances per agent (prompt listed all 48) | 98% (167/170) | 100% (24/24) | 77% (37/48) | 44% (21/48) | 60% (6/10) | 5/6 runs, 29/34 checks | 100% (5/5) |
+| 7 final | `20261125T104120Z` | `0e1dbeb`: prompt lists each agent once | 98% (167/170) | 100% (24/24) | 85% (41/48) | 62% (30/48) | 69% (9/13) | 4/6 runs, 15/15 checks | 100% (5/5) |
 
 A plan counts as exact only if the aggregating task (release gate, postmortem) depends on every other task. The
 harness first omitted that rule from the exact-match count; all five reports were re-rendered from their stored
@@ -76,8 +78,8 @@ successfully, whether or not the plan was exact; the checks column shows how muc
   tolerance (e.g. checkout-web failed 2 of only 11 deployments on seed 1). The independent recomputation
   (`dora.reference`) passes on every seed, so the agent's arithmetic is right. These failures are left as found rather
   than widening the bands.
-* **Rule planner.** 23 of 24 objectives produce the expected plan. The miss: a vague request with only a Markdown
-  document is not recognised as a summary request and falls back to the generic analysis template.
+* **Rule planner.** 23 of 24 objectives produced the expected plan in runs 1-5. The miss (a vague request with only a
+  Markdown document fell to the generic analysis template) was fixed in `09aa987`: 24 of 24 in runs 6 and 7.
 * **LLM planner: what the evaluation found and what changed.**
   * Run 1 exposed forgotten dependencies, invented settings (one would have silently narrowed an access review), type
     slips and whole-task references. D-30 corrects or catches them.
@@ -85,8 +87,11 @@ successfully, whether or not the plan was exact; the checks column shows how muc
     that marking file-name inputs per agent in the prompt made the model add "load the file" tasks (all 6 non-vague
     delivery plans), so exact match fell to 44%. Run 5 lists them once in the rules instead: exact match recovered
     and invalid plans are now refused at planning time with a reason.
-  * LLM-planned runs that finish successfully went from 2 of 6 (run 1) to 4-5 of 6 (runs 2-5), and the share of
-    planted facts they find from 7/28 to 30/34 (run 5).
+  * LLM-planned runs that finish successfully went from 2 of 6 (run 1) to 4-5 of 6 (runs 2-7); in run 7 every
+    LLM-planned run that started passed all its checks, and the two plans that failed were refused at planning time.
+  * Run 6 caught a regression from D-32: with two instances per agent the prompt listed all 48, and LLM exact match
+    fell to 44%. Listing each agent once (run 7) restored it to 62%, the best of the runs on committed code
+    (run 2, an uncommitted draft, reached 65%; runs differ by several points on the same code, see below).
   * Aggregator wiring is the one measure that is worst in run 5 (6 of 13 plans with an aggregator). The failure list
     shows the model leaving the postmortem or gate without some of its inputs; no planner change targeted this, and
     the corrections only add dependencies the model's own references imply.
@@ -99,17 +104,15 @@ successfully, whether or not the plan was exact; the checks column shows how muc
   `tests` input (same type; the gate then reported test checks as passing on the wrong evidence, caught by the
   `gate.blockers` check). This supports keeping the rule planner as the fallback (D-07); for these templated
   workflows the rule planner is the better choice.
-* **Model-written text** (run 5): the design-doc summary states 2 to 6 of 7 key facts
-  (mean 0.63), never states a number absent from the document, and every quote checked was verbatim.
-  Postmortem narratives contained 0 number(s) absent from the computed evidence across 5
-  narratives; that is the check that flags such numbers in the dashboard.
+* **Model-written text** (run 7): the design-doc summary states 4 to 6 of 7 key facts
+  (mean 0.71); numbers absent from the document: 0 across 5 summaries; quotes found
+  verbatim: 100%. Postmortem narratives contained 0 number(s) absent from the computed evidence
+  across 5 narratives; that is the check that flags such numbers in the dashboard.
 * **Faults.** All 5 injected faults surface as failures or as gaps the aggregator reports, in every run; none produced
   a fabricated result.
-* **Timings** (run 5). Computed workflows finish in well under a second (release readiness, 7 tasks: median
-  0.18 s). Workflows with a model call are dominated by it (incident: median
-  5.0 s). LLM planning takes a median of
-  6.7 s against
-  19 ms for the rule planner.
+* **Timings** (run 7). Computed workflows finish in well under a second (release readiness, 7 tasks: median
+  0.17 s). Workflows with a model call are dominated by it (incident: median
+  4.5 s). LLM planning takes a median of 5.2 s against 24 ms for the rule planner.
 
 ## Routing study (D-32)
 
