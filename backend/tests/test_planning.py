@@ -323,3 +323,13 @@ def test_vague_request_with_only_a_document_is_summarised():
     assert choose_workflow("Have a look at these files and tell me what matters.", ["document.md"]) == "summary"
     assert choose_workflow("Have a look at these files", ["git_log.txt", "junit.xml"]) == "release"  # not summary
     assert choose_workflow("Have a look at these files", ["data.bin"]) is None
+
+
+def test_prompt_lists_each_agent_once_not_every_instance():
+    """Evaluation finding (run 20261125T102400Z): listing both instances of every agent doubled the prompt."""
+    a1 = AgentView("agent-x", "Does X.", frozenset({"x"}), True, input_schema={"type": "object"})
+    a2 = AgentView("agent-x-2", "Does X.", frozenset({"x"}), True, input_schema={"type": "object"})
+    other = AgentView("agent-y", "Does Y.", frozenset({"y"}), True)
+    prompt = build_messages("o", None, CapabilityView((a2, a1, other)))[1]["content"]
+    assert prompt.count("Does X.") == 1 and "'agent-x'" in prompt and "agent-x-2" not in prompt
+    assert prompt.count("Does Y.") == 1

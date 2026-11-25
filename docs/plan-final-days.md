@@ -12,6 +12,12 @@ features.** Finish, verify, document, rehearse. Every item has a "done when" so 
 * Not yet checked by eye: the new *Fault injection* card on the Agent page (covered by component tests only; the
   automated browser sign-in was blocked because it needed the API key).
 
+## Progress
+
+| Date | Done | Notes |
+|---|---|---|
+| 2026-11-26 | Day 1 items 2-6 | **Fresh clone** (item 2): works from the README on a new database (smoke 13/13, LLM path OK); found and fixed two gaps (the example API key was accepted; key generation needed backend packages), plus settings errors no longer echo values (`c1303bc`). **Re-verified** (3): 225 backend, 27 frontend, 18 harness tests. **Architecture doc** rewritten to match the code (4, `67b93fd`). **Diagrams** (5): five generated SVGs, checked by eye (`26dfa27`). **Rule-planner miss** fixed (6, `09aa987` + `c8b943e`). Item 1 (owner looks at the Fault injection card) still open. Final evaluation run 6 on the final code: see docs/evaluation.md. |
+
 ## Open question for the owner (ask first thing)
 
 * **Does the college have a report template or format?** (chapters, page limit, citation style, Word or PDF, plagiarism

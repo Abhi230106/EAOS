@@ -97,8 +97,17 @@ def describe_dataset(dataset_csv: str | None) -> str:
 
 
 def _agents_block(view: CapabilityView) -> str:
-    lines = []
+    """One line per distinct agent. Instances of the same agent (D-32: same capabilities, description and
+    schemas) are listed once: which instance runs a task is decided at run time by selection, and listing every
+    instance doubled the prompt and lowered the local model's plan accuracy (evaluation run 20261125T102400Z)."""
+    groups: dict[tuple, list] = {}
     for a in view.runnable_agents:
+        sig = (a.capabilities, a.description, json.dumps(a.input_schema, sort_keys=True, default=str),
+               json.dumps(a.output_schema, sort_keys=True, default=str))
+        groups.setdefault(sig, []).append(a)
+    lines = []
+    for members in groups.values():
+        a = min(members, key=lambda m: m.agent_key)
         outputs = sorted(a.output_fields) if a.output_fields is not None else "not declared"
         inputs = sorted(a.input_fields) if a.input_fields is not None else "not declared"
         lines.append(f"- agent '{a.agent_key}', capabilities {sorted(a.capabilities)}: {a.description} "
