@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,6 +28,17 @@ def test_parse_keys_labels_and_validation():
     with pytest.raises(ValueError, match="duplicate"):
         parse_keys(f"a={CI_KEY},a={ALICE_KEY}")
     assert parse_keys("") == {} and parse_keys(None) == {}
+
+
+def test_the_example_placeholder_key_is_rejected():
+    """Found by the fresh-clone check: the .env.example placeholder was long enough to be accepted."""
+    example = Path(__file__).resolve().parents[2] / ".env.example"
+    line = next(l for l in example.read_text(encoding="utf-8").splitlines() if l.startswith("EAOS_API_KEYS="))
+    with pytest.raises(ValueError, match="example placeholder"):
+        parse_keys(line.split("=", 1)[1])
+    with pytest.raises(ValidationError, match="example placeholder") as exc:
+        Settings(_env_file=None, ENVIRONMENT="production", EAOS_API_KEYS="admin=CHANGE-ME-" + "x" * 30)
+    assert "x" * 30 not in str(exc.value)  # settings errors never echo the input (raw env string here)
 
 
 def test_production_refuses_to_start_without_keys():

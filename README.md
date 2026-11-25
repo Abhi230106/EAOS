@@ -36,6 +36,8 @@ docker compose up -d --build
 python scripts/smoke_test.py      # end-to-end check of the running stack (reads the key from .env)
 ```
 
+If the dashboard says the API did not answer, `docker compose logs api` shows why (for example, the API key was not set).
+
 Open **http://localhost:8080**, sign in with your API key, go to *Workflow Builder*, pick a *Scenario*, then *Preview plan* → *Run this plan*.
 
 | Service | URL | Notes |
@@ -108,7 +110,7 @@ Measured version of this: `python -m evaluation.routing_study` (see [docs/evalua
 
 The Docker stack runs with `ENVIRONMENT=production`, so the API refuses to start without API keys.
 
-1. Generate a key: `cd backend && python -m app.core.auth`.
+1. Generate a key: `python -c "import secrets; print(secrets.token_urlsafe(32))"` (any Python 3, nothing to install). The API refuses to start while `.env` still holds the example placeholder.
 2. Put it in the root `.env` (git-ignored): `EAOS_API_KEYS=admin=<key>`. Several keys are comma-separated `label=key` pairs; the label is the name shown in the dashboard and recorded on each run as `created_by`.
 3. Sign in at http://localhost:8080 with the key. The dashboard keeps it only for that browser tab.
 

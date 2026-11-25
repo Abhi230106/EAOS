@@ -23,6 +23,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
         extra="ignore",
         populate_by_name=True,
+        hide_input_in_errors=True,  # a settings error must never echo values (API keys, cloud LLM key)
     )
 
     ENVIRONMENT: Literal["development", "test", "production"] = "development"
