@@ -64,6 +64,13 @@ def compile_plan(plan: PlanSpec) -> CompiledPlan:
 # Semantic checks against the registry (Stage 7)
 # ---------------------------------------------------------------------------
 ARTIFACT_KEY = "x-eaos-artifact"  # same marker as app.agents.common (the compiler must not import agents)
+FROM_KEY = "x-eaos-from"  # input = findings of the step with this capability (D-34)
+
+
+def expected_producer(consumers: list["AgentView"], name: str) -> str | None:
+    """The capability whose findings this input expects, if every candidate agent declares the same one."""
+    caps = {((c.input_schema or {}).get("properties") or {}).get(name, {}).get(FROM_KEY) for c in consumers}
+    return caps.pop() if len(caps) == 1 and None not in caps else None
 
 
 @dataclass(frozen=True)
@@ -210,6 +217,14 @@ def check_plan(plan: PlanSpec, view: CapabilityView, artifact_names: set[str] | 
                 known = sorted({x for f in accepted for x in (f or ())})
                 issues.append(f"task '{task.key}': input '{name}' is not accepted by its agent (accepts {known})")
             ref = getattr(value, "ref", None)
+            want = expected_producer(consumers, name) if consumers else None
+            if want and ref is not None and value.task_key in by_key:
+                producers = view.runnable_for(by_key[value.task_key].required_capabilities)
+                if producers and not any(want in p.capabilities for p in producers):
+                    issues.append(f"task '{task.key}': input '{name}' expects the findings of a step that does "
+                                  f"'{want}', but '{value.task_key}' does "
+                                  f"{sorted(by_key[value.task_key].required_capabilities)}")
+                    continue
             if consumers and all(name in c.artifact_inputs for c in consumers):
                 problem = _artifact_problem(value, ref, artifact_names)
                 if problem:

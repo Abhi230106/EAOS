@@ -333,3 +333,38 @@ def test_prompt_lists_each_agent_once_not_every_instance():
     prompt = build_messages("o", None, CapabilityView((a2, a1, other)))[1]["content"]
     assert prompt.count("Does X.") == 1 and "'agent-x'" in prompt and "agent-x-2" not in prompt
     assert prompt.count("Does Y.") == 1
+
+
+def _incident_view():
+    from app.agents.common import findings_from
+    out = {"type": "object", "properties": {"findings": {"type": "object"}}}
+    return CapabilityView((
+        AgentView("logs", "Logs.", frozenset({"log_pattern_mining"}), True, output_schema=out),
+        AgentView("slo", "SLO.", frozenset({"slo_compliance"}), True, output_schema=out),
+        AgentView("corr", "Correlates.", frozenset({"change_correlation"}), True, output_schema=out,
+                  input_schema={"type": "object", "properties": {
+                      "log_findings": findings_from("log_pattern_mining"), "slo_findings": findings_from("slo_compliance")}}),
+    ))
+
+
+async def test_empty_declared_inputs_are_wired_to_the_only_producer():
+    """Evaluation finding (D-34): the model planned the right steps but passed no findings to change correlation."""
+    reply = {"rationale": "r", "tasks": [
+        {"key": "l", "title": "l", "required_capabilities": ["log_pattern_mining"]},
+        {"key": "s", "title": "s", "required_capabilities": ["slo_compliance"]},
+        {"key": "c", "title": "c", "required_capabilities": ["change_correlation"], "depends_on": ["l"]}]}
+    out = await plan_objective("investigate", None, mode="llm", view=_incident_view(), gateway=StubGateway(reply))
+    c = out.plan.tasks[2]
+    assert {k: v.ref for k, v in c.inputs.items()} == {"log_findings": "l.findings", "slo_findings": "s.findings"}
+    assert c.depends_on == ["l", "s"] and len(out.attempts) == 1
+    assert sum("was empty; wired" in n for n in out.attempts[0]["corrections"]) == 2
+
+
+def test_findings_from_the_wrong_kind_of_step_are_rejected():
+    """Evaluation finding (D-34): code-quality findings were fed into the release gate's 'tests' input."""
+    plan = PlanSpec(objective="o", planner="manual", tasks=[
+        {"key": "s", "title": "s", "required_capabilities": ["slo_compliance"]},
+        {"key": "c", "title": "c", "required_capabilities": ["change_correlation"], "depends_on": ["s"],
+         "inputs": {"log_findings": {"ref": "s.findings"}}}])
+    issues = check_plan(plan, _incident_view())
+    assert len(issues) == 1 and "expects the findings of a step that does 'log_pattern_mining'" in issues[0]

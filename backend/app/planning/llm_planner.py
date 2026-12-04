@@ -26,7 +26,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
-from app.compiler.plan_compiler import CapabilityView, check_plan
+from app.compiler.plan_compiler import CapabilityView, check_plan, expected_producer
 from app.contracts.plan import InputRef, PlanSpec, TaskSpec
 from app.core.errors import EAOSError, ErrorCode
 from app.core.logging import get_logger
@@ -227,6 +227,34 @@ def draft_to_spec(objective: str, draft: PlanDraft, model: str,
     return PlanSpec(objective=objective, tasks=tasks, planner="llm", model=model, rationale=draft.rationale), notes
 
 
+def wire_declared_inputs(spec: PlanSpec, view: CapabilityView) -> list[str]:
+    """Fill an input the model left empty when the agent declares which step's findings it takes (D-34) and
+    exactly one task in the plan does that: wire ``<task>.findings`` and add the dependency. The model often
+    plans the right steps but forgets to pass the results on (e.g. log and SLO findings into change
+    correlation), which made the step fail at run time."""
+    notes: list[str] = []
+    for task in spec.tasks:
+        consumers = view.runnable_for(task.required_capabilities)
+        if not consumers:
+            continue
+        props = (consumers[0].input_schema or {}).get("properties") or {}
+        for name in props:
+            want = expected_producer(consumers, name)
+            if not want or task.inputs.get(name) is not None:
+                continue
+            producers = [t for t in spec.tasks if t is not task
+                         and any(want in a.capabilities for a in view.runnable_for(t.required_capabilities))]
+            if len(producers) != 1:
+                continue
+            p = producers[0]
+            task.inputs[name] = InputRef(ref=f"{p.key}.findings")
+            if p.key not in task.depends_on:
+                task.depends_on.append(p.key)
+            notes.append(f"task '{task.key}': input '{name}' was empty; wired to '{p.key}.findings' "
+                         f"(the only step doing {want})")
+    return notes
+
+
 def coerce_literals(spec: PlanSpec, view: CapabilityView) -> list[str]:
     """Fix two unambiguous type slips in place, against the agents' declared input schemas (D-30): one string
     where a list of strings is expected becomes a one-element list; a numeric string where a number is
@@ -274,7 +302,7 @@ class LLMPlanner:
                       "tokens_out": result.tokens_out, "latency_ms": result.latency_ms}
             try:
                 spec, notes = draft_to_spec(objective, result.parsed, result.model, set(artifacts or {}))
-                record["corrections"] = notes + coerce_literals(spec, view)
+                record["corrections"] = notes + coerce_literals(spec, view) + wire_declared_inputs(spec, view)
                 issues = check_plan(spec, view, set(artifacts) if artifacts is not None else None)
             except ValidationError as exc:
                 spec, issues = None, _validation_issues(exc)

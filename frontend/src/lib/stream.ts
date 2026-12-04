@@ -43,10 +43,13 @@ export function useEventStream(runId: string | null, startAfter: number | null =
       ws.onmessage = (msg) => {
         const m = JSON.parse(msg.data);
         if (m.type === 'event') {
-          lastSeq = m.seq;
+          lastSeq = Math.max(lastSeq, m.seq);  // an event that committed late can arrive out of order
           setEvents((prev) => {
+            if (prev.some((e) => e.seq === m.seq)) return prev;  // never twice
             const next = prev.length >= keep ? prev.slice(prev.length - keep + 1) : prev.slice();
-            next.push(m as RunEvent);
+            let i = next.length;
+            while (i > 0 && next[i - 1].seq > m.seq) i--;  // keep the log in seq order
+            next.splice(i, 0, m as RunEvent);
             return next;
           });
           onEvent.current?.(m as RunEvent);

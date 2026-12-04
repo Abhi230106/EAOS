@@ -195,7 +195,7 @@ def main() -> int:
     check("release gate reaches the planted decision", decision == "NO-GO", f"decision {decision}")
     _, persisted = http(base, "GET", f"/api/v1/runs/{run['id']}/events")
     check("streamed events equal the persisted audit log",
-          bool(events) and [e["seq"] for e in events] == [e["seq"] for e in persisted],
+          bool(events) and sorted(e["seq"] for e in events) == [e["seq"] for e in persisted],
           f"{len(events)} streamed / {len(persisted)} stored")
     return summary()
 

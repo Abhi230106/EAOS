@@ -19,6 +19,13 @@ ARTIFACT_KEY = "x-eaos-artifact"
 ARTIFACT = {"type": "string", ARTIFACT_KEY: True, "description": "name of a run artifact"}
 ARTIFACT_LIST = {"type": "array", "items": {"type": "string"}, ARTIFACT_KEY: True,
                  "description": "names of run artifacts"}
+# Inputs that take another step's findings declare which capability produces them (D-34): the LLM planner wires a
+# missing one to the only step with that capability, and the compiler rejects findings from the wrong kind of step.
+FROM_KEY = "x-eaos-from"
+
+
+def findings_from(capability: str) -> dict[str, Any]:
+    return {"type": "object", FROM_KEY: capability, "description": f"findings of the step that does {capability}"}
 
 # Uniform output of the enterprise agents: one line, a compact computed object, and the full result.
 STANDARD_OUTPUT = {"type": "object", "required": ["findings", "summary"],

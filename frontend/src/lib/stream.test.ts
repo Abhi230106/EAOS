@@ -67,6 +67,16 @@ describe('useEventStream', () => {
     expect(FakeSocket.all[1].url).toMatch(/after_seq=6$/); // nothing missed, nothing repeated
   });
 
+  it('keeps a late-committed event in seq order and never duplicates it', () => {
+    const { result } = renderHook(() => useEventStream('r1', 0));
+    const s = FakeSocket.all[0];
+    act(() => { s.open(); s.send(ev(5)); s.send(ev(7)); s.send(ev(6)); s.send(ev(6)); });
+    expect(result.current.events.map((e) => e.seq)).toEqual([5, 6, 7]);
+    act(() => s.drop());
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(FakeSocket.all[1].url).toMatch(/after_seq=7$/);  // resumes after the highest, not the last received
+  });
+
   it('stops on the end message and does not reconnect', () => {
     const { result } = renderHook(() => useEventStream('r1', 0));
     const s = FakeSocket.all[0];

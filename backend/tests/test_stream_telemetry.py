@@ -228,3 +228,32 @@ async def test_run_produces_one_connected_trace(sessionmaker, spans):
         started = [e for e in await RunRepository(s).events_after(run.id) if e.event_type == "RUN_STARTED"][0]
     assert started.payload["trace_id"] == format(root.context.trace_id, "032x")
     await http.aclose()
+
+
+@pytest.mark.db
+async def test_stream_cursor_sends_an_event_that_commits_after_a_newer_one(sessionmaker):
+    """Regression (smoke test 12/13 after restarts): seq is assigned at insert, commits can land out of order."""
+    from app.api.v1.stream import EventCursor
+    from app.contracts.plan import PlanSpec
+    from app.db.repositories import RunRepository
+    plan = PlanSpec(objective="o", planner="manual", tasks=[{"key": "a", "title": "a", "required_capabilities": ["x"]}])
+    async with sessionmaker() as s:
+        run = await RunRepository(s).create_run(plan)
+        await s.commit()
+        run_id = run.id
+    cursor = EventCursor(run_id, 0)
+    slow, fast = sessionmaker(), sessionmaker()
+    try:
+        early = await RunRepository(slow).append_event(run_id, "EARLY")  # gets the lower seq, not committed yet
+        late = await RunRepository(fast).append_event(run_id, "LATE")
+        await fast.commit()
+        assert early.seq < late.seq
+        async with sessionmaker() as s:
+            assert [e.event_type for e in await cursor.fresh(RunRepository(s))] == ["LATE"]
+        await slow.commit()
+        async with sessionmaker() as s:
+            assert [e.event_type for e in await cursor.fresh(RunRepository(s))] == ["EARLY"]  # not lost
+            assert await cursor.fresh(RunRepository(s)) == []  # and never sent twice
+    finally:
+        await slow.close()
+        await fast.close()

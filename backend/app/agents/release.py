@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from app.agents.base import BaseAgent
 from app.agents.common import (
-    ARTIFACT, ARTIFACT_LIST, NUM, OBJ, STANDARD_OUTPUT, STR, call_tool, done, pick_source, schema, select_artifacts,
+    ARTIFACT, ARTIFACT_LIST, NUM, findings_from, OBJ, STANDARD_OUTPUT, STR, call_tool, done, pick_source, schema, select_artifacts,
 )
 from app.core.errors import EAOSError, ErrorCode
 
@@ -182,8 +182,10 @@ class ReleaseGatekeeperAgent(BaseAgent):
             "GO / NO-GO / GO-WITH-RISKS decision with explicit gates; missing evidence is never counted as a pass.",
             ["release_readiness", "quality_gate_evaluation"],
             permitted_tools=("delivery_tool",),
-            input_schema=schema(tests=OBJ, dependencies=OBJ, secrets=OBJ, api=OBJ, code_quality=OBJ,
-                                change_risk=OBJ, policy=OBJ),
+            input_schema=schema(tests=findings_from("test_analysis"), dependencies=findings_from("dependency_audit"),
+                                secrets=findings_from("secret_detection"), api=findings_from("api_contract_diff"),
+                                code_quality=findings_from("static_analysis"),
+                                change_risk=findings_from("change_risk_analysis"), policy=OBJ),
             output_schema=STANDARD_OUTPUT)
 
     async def run(self, ctx):

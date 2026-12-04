@@ -6,7 +6,7 @@ from typing import Any
 
 from app.agents.base import BaseAgent
 from app.agents.common import (
-    ARR, ARTIFACT, NUM, OBJ, STANDARD_OUTPUT, STR, LLMHealthMixin, call_tool, done, llm_metrics, pick_source, schema,
+    ARR, ARTIFACT, findings_from, NUM, OBJ, STANDARD_OUTPUT, STR, LLMHealthMixin, call_tool, done, llm_metrics, pick_source, schema,
 )
 from app.agents.incident import unverified_numbers
 from app.contracts.enums import FindingsKind, RuntimeType
@@ -75,7 +75,8 @@ class ChangeCorrelationAgent(BaseAgent):
             "onset (onsets from SLO breaches and/or log error bursts). Correlation, not proof.",
             ["root_cause_analysis", "change_correlation"],
             permitted_tools=("sre_tool",),
-            input_schema=schema(source=ARTIFACT, log_findings=OBJ, slo_findings=OBJ, incidents=ARR, dependencies=OBJ,
+            input_schema=schema(source=ARTIFACT, log_findings=findings_from("log_pattern_mining"),
+                                slo_findings=findings_from("slo_compliance"), incidents=ARR, dependencies=OBJ,
                                 lookback_min=NUM),
             output_schema=STANDARD_OUTPUT)
 
@@ -113,7 +114,9 @@ class PostmortemWriterAgent(LLMHealthMixin, BaseAgent):
             "plus a model-written summary and suggested actions, labelled and number-checked.",
             ["postmortem_drafting", "incident_documentation"],
             runtime_type=RuntimeType.LLM, timeout_s=240,
-            input_schema=schema(log_findings=OBJ, slo_findings=OBJ, correlation_findings=OBJ),
+            input_schema=schema(log_findings=findings_from("log_pattern_mining"),
+                                slo_findings=findings_from("slo_compliance"),
+                                correlation_findings=findings_from("change_correlation")),
             output_schema=schema(["findings", "summary", "timeline"], findings=OBJ, summary=STR, timeline=ARR,
                                  impact=OBJ, narrative={"type": ["string", "null"]}, narrative_status=STR,
                                  unverified_numbers=ARR, markdown=STR))
