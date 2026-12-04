@@ -74,7 +74,7 @@ agents, persistent memory, real-world data evaluation, load testing.
 ## Likely viva questions (prepare honest answers)
 
 * Where is the AI? (LLM planning with validation, summaries, postmortem narratives; computed agents by design; evaluation shows why LLM output must be checked.)
-* Why is the LLM planner worse than the rule planner, and why keep it? (Run 7: 62% vs 100% exact, 85% vs 100% of plans produced; the rule planner is the fallback; LLM handles requests no template covers.)
+* Why is the LLM planner worse than the rule planner, and why keep it? (Run 8: 65% vs 100% exact, 83% vs 100% of plans produced; the rule planner is the fallback; LLM handles requests no template covers.)
 * All data is synthetic: how do you know it works? (Planted ground truth makes accuracy measurable; fresh noise seeds; limits stated.)
 * Are the two agent instances really different? (Same code; differences come from runtime conditions, created in tests by labelled fault injection; the study measures routing, not agent quality.)
 * What happens if the server restarts mid-run? (Run marked FAILED, not resumed; distributed workers are future work.)

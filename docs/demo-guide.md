@@ -83,7 +83,7 @@ This stops the containers and keeps the data. (`docker compose down -v` would de
 ## Likely questions
 
 * **Where is the AI?** The planner (local LLM, validated), document summaries and postmortem narratives. Analysis agents are deterministic on purpose: their findings must be checkable. The evaluation shows why model output must be validated.
-* **Why is the LLM planner worse than the rule planner, and why keep it?** Measured: 62% vs 100% exact plans (run 7). Rules only cover known workflows; the LLM handles new wording, and it is always validated with a rule fallback.
+* **Why is the LLM planner worse than the rule planner, and why keep it?** Measured: 65% vs 100% exact plans (run 8, final code). Rules only cover known workflows; the LLM handles new wording, and it is always validated with a rule fallback.
 * **Is the data real?** Synthetic, with problems planted on purpose, so accuracy can be measured; fresh random noise per seed. Real-world data is future work.
 * **Are the two agent instances really different?** Same code, separate history and slots, like two replicas of a service. Differences come from what happens at run time; in the demo we create one with labelled fault injection.
 * **What if the server restarts mid-run?** The run is marked FAILED (interrupted), not resumed; distributed workers are Part II.
