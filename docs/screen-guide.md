@@ -139,10 +139,31 @@ The seven tasks and what they find in the sample (one-line summaries as the agen
 The first six run **in parallel** (none needs another's result); the gate waits for all six. The analysis tasks are
 *optional* (dashed in the graph): if one fails, the gate still decides and lists what it could not evaluate.
 
-**Reading the gate's result.** The gate has named rules, e.g. "no failing tests". *blocked by: no failing tests, no
-critical/high vulnerabilities, no secrets in code, API changes versioned correctly* means those four rules **failed**.
-*Warnings* ("flaky tests within limit", "dependencies pinned", "high-risk commits within limit") are rules that
-failed but do not block on their own. *Not evaluated* lists rules with no evidence (never counted as passed).
+**Reading the gate's result.** The gate has named rules, e.g. "no failing tests". *Requirements not met: 'no failing
+tests', 'no critical/high vulnerabilities', 'no secrets in code', 'API changes versioned correctly'* means those four
+rules **failed**. *Warnings (do not block on their own)* are rules that failed but are not serious enough to block.
+*Not checked, no evidence* lists rules with no evidence (never counted as passed).
+
+**In plain language (new card at the top of the run page).** *Explain this run in plain language* asks the local AI
+model to explain the result for a non-technical reader: a headline, a short overview, what to do next, and for each
+step what was checked, what was found and why it matters. It takes about 5-30 s. It is marked **AI-written**, it only
+rephrases the computed results, and every number it writes is checked against them (any it cannot back up are listed
+in orange). The state shown next to each step (SUCCEEDED, FAILED…) is computed, not the AI's opinion.
+
+**Task panel, now readable.** Under the one-line summary: the AI explanation for that step (if generated), then **Key
+findings** as labelled rows ("Failing tests: …", "Pass rate: 77.8%") instead of JSON. The raw JSON is still there,
+collapsed, under *Raw output* (for engineers and other tools).
+
+**Download report** (top right): a Markdown report of the whole run: result, the AI summary (marked), then every
+step's computed summary and findings. Opens in any text editor, or paste into Word/Google Docs.
+
+**If someone spots an AI mistake** (e.g. "2 critical vulnerabilities" when the computed line says 1 critical and 1
+high): "That's exactly why the AI text is labelled and sits next to the computed result: the computed line is the
+source of truth, the AI only explains it. We check every number it writes; this one exists in the facts, so it
+passes the check, which is why we never let the AI replace the computed result."
+
+**Why JSON at all?** "The same result serves two audiences: people read the summary, findings and report; machines
+read the JSON, e.g. a deploy pipeline can automatically stop a release when the decision is NO-GO."
 
 **Task panel** (click a task): its key and title, state and the provenance badge (**computed** or model-generated),
 *optional* tag, which agent instance ran it, what capabilities it needed and what it waited for, the one-line

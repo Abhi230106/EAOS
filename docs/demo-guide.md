@@ -34,10 +34,11 @@ Show the list: 24 agents in four areas (production reliability, release engineer
 1. *Scenario* → **Payments release 1.5.0 readiness**. Point at the planted problems listed below the objective ("these are hidden in the files; let's see if the agents find them").
 2. *Planner* → **rule (deterministic)** → *Preview plan*. Show the graph: six checks in parallel, then the release gate.
 3. *Run this plan*. The **Execution Monitor** opens: tasks turn green live, the event log streams.
-4. Click the **release_gate** task: decision **NO-GO**, with the blocking reasons (failing tests, critical/high vulnerabilities, secrets in code, breaking API change without a major version bump). Point at the **computed** badge.
-5. Click *Context & report* to show every agent's output.
+4. Click the **release_gate** task: "Release decision: NO-GO. Requirements not met: 'no failing tests', …" (those rules failed). Point at the **computed** badge and the readable **Key findings**.
+5. Click **Explain this run in plain language** (card at the top; 5-30 s; talk meanwhile: "the local AI rephrases the computed results for a non-engineer; it can't add facts, and every number it writes is checked"). Read the headline and the next steps out loud.
+6. Click **Download report** and open the file: the same run as a readable report for a manager.
 
-Say: "It found every planted problem. The decision is computed from explicit gates; nothing here is model-generated."
+Say: "It found every planted problem. The decision is computed from explicit rules; the plain-language card is the AI explaining those computed results, clearly labelled."
 
 ### 4. Incident investigation with the LLM (2 min): *Workflow Builder*
 1. *Scenario* → **Payments outage on 2026-11-20**, *Planner* → **auto (LLM → validate → fallback)** → *Preview plan* (takes ~5-30 s; talk meanwhile: "the local model writes the plan; EAOS validates it, corrects it, repairs it once, and falls back to rules if it is still wrong").
