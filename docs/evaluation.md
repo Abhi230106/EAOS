@@ -51,7 +51,7 @@ The API key is read like the smoke test does (`--api-key`, `$EAOS_API_KEY`, or t
 
 ## Results
 
-Seven full runs are committed under `evaluation/results/`, each against the API image built from the code named. Each
+Eight full runs are committed under `evaluation/results/`, each against the API image built from the code named. Each
 run: 5 noise seeds, 2 LLM samples per objective, local `qwen2.5:7b`, about 10 minutes on the development laptop. The
 table is produced by a script from the committed `results.json` files; each run's `report.md` has the detail.
 
@@ -63,7 +63,8 @@ table is produced by a script from the committed `results.json` files; each run'
 | 4 D-31 draft | `20261124T213114Z` | `f43f797`: file-name inputs, listed per agent in the prompt | 98% (167/170) | 96% (23/24) | 81% (39/48) | 44% (21/48) | 83% (10/12) | 5/6 runs, 21/21 checks | 100% (5/5) |
 | 5 D-31 | `20261124T215606Z` | `dca789e`: file-name inputs, listed once | 98% (167/170) | 96% (23/24) | 90% (43/48) | 56% (27/48) | 46% (6/13) | 5/6 runs, 30/34 checks | 100% (5/5) |
 | 6 D-32 | `20261125T102400Z` | `c8b943e`: 2 instances per agent (prompt listed all 48) | 98% (167/170) | 100% (24/24) | 77% (37/48) | 44% (21/48) | 60% (6/10) | 5/6 runs, 29/34 checks | 100% (5/5) |
-| 7 final | `20261125T104120Z` | `0e1dbeb`: prompt lists each agent once | 98% (167/170) | 100% (24/24) | 85% (41/48) | 62% (30/48) | 69% (9/13) | 4/6 runs, 15/15 checks | 100% (5/5) |
+| 7 | `20261125T104120Z` | `0e1dbeb`: prompt lists each agent once | 98% (167/170) | 100% (24/24) | 85% (41/48) | 62% (30/48) | 69% (9/13) | 4/6 runs, 15/15 checks | 100% (5/5) |
+| 8 final | `20261204T170446Z` | `48a7c2c`: declared input producers (D-34), explanations (D-33, D-35) | 98% (167/170) | 100% (24/24) | 83% (40/48) | 65% (31/48) | 60% (6/10) | 5/6 runs, 21/21 checks | 100% (5/5) |
 
 A plan counts as exact only if the aggregating task (release gate, postmortem) depends on every other task. The
 harness first omitted that rule from the exact-match count; all five reports were re-rendered from their stored
@@ -89,6 +90,9 @@ successfully, whether or not the plan was exact; the checks column shows how muc
     and invalid plans are now refused at planning time with a reason.
   * LLM-planned runs that finish successfully went from 2 of 6 (run 1) to 4-5 of 6 (runs 2-7); in run 7 every
     LLM-planned run that started passed all its checks, and the two plans that failed were refused at planning time.
+  * Run 8 (final code, after D-34 wired declared inputs): 83% (40/48) plans produced, 65% (31/48) exact (the best on
+    committed code), and 5/6 runs, 21/21 checks for LLM-planned runs end to end; the incident run, which failed 2 of 3 times in the demo
+    rehearsal before D-34, passed all its checks.
   * Run 6 caught a regression from D-32: with two instances per agent the prompt listed all 48, and LLM exact match
     fell to 44%. Listing each agent once (run 7) restored it to 62%, the best of the runs on committed code
     (run 2, an uncommitted draft, reached 65%; runs differ by several points on the same code, see below).
