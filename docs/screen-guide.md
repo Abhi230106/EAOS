@@ -173,3 +173,15 @@ summary, any error, the declared inputs, every attempt (instance, state, duratio
 explicit rules. It found every problem we planted: failing tests, two vulnerable packages, three leaked secrets, an
 over-complex function and three breaking API changes, so the decision is NO-GO, with the reasons. Everything here is
 computed; no AI wrote any of it."
+
+## 6. "Explain … in plain language" on every page
+
+Every page that shows results has a button at the top: Overview, Agents, an agent's page, Workflow Builder (after
+*Preview plan*), Routing (a run's decisions, and the preview), Context & report, Observability, and the run page.
+It sends the figures already on that page to the local AI model, which explains them for someone who is not an
+engineer: a headline, a few short points, and a small glossary ("Words on this page"). It takes about 5-30 s, is marked
+**AI-written**, and any number it writes that is not on the page is listed in orange. It is not saved: click again to
+re-explain after the page changes.
+
+**How to say it:** "Anyone can use this, not only engineers: every page can explain itself in plain language. The AI
+only explains the figures on the page, every number it writes is checked, and it is clearly labelled."

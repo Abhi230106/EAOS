@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { ms, pct } from '../lib/format';
 import { Button, Card, ErrorBox, Loading, PageHeader, StateBadge, Table, inputCls, td } from '../components/ui';
+import { ExplainPage } from '../components/ExplainPage';
 
 const TEMPLATE = JSON.stringify({
   agent_id: 'ext-forecaster', name: 'Forecaster', version: '0.1.0',
@@ -33,6 +34,12 @@ export default function Agents() {
       <PageHeader title="Agents"
         subtitle="Registered agent contracts. Reliability and latency are computed from each agent's recorded attempts (neutral 50% prior with no history)."
         actions={<Button variant="primary" onClick={() => setShowRegister((v) => !v)}>Register contract</Button>} />
+      <ExplainPage topic="agents" what="this agent list" facts={agents.data && agents.data.map((a, i) => ({
+        agent: a.agent_key, status: a.enabled ? a.status : 'DISABLED', capabilities: a.capabilities,
+        reliability_share: metrics[i]?.data?.reliability, recent_attempts_counted: metrics[i]?.data?.samples,
+        median_time_of_a_successful_attempt: metrics[i]?.data?.p50_ms == null ? null : `${metrics[i]?.data?.p50_ms} ms`,
+        simulated_fault: a.fault ?? null,
+      }))} />
 
       {showRegister && (
         <Card title="Register an agent contract" className="mb-5">

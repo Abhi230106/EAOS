@@ -110,3 +110,67 @@ async def stored_explanation(session: Any, run_id: uuid.UUID) -> dict[str, Any] 
     await repo.require_run(run_id)
     row = await repo.get_context(run_id, CONTEXT_KEY)
     return row.value if row is not None else None
+
+
+# ------------------------------------------------------------------ any dashboard page (D-35)
+PAGE_TOPICS: dict[str, str] = {
+    "overview": "the system's overall health and activity figures",
+    "plan": "a workflow plan that has been prepared but not run yet",
+    "routing": "why each task was given to a particular agent instance",
+    "agent": "one agent: what it does, its rules (contract) and its track record",
+    "observability": "the system's activity, task outcomes and AI model usage",
+    "context": "the results of a finished run and the data stored for it",
+    "agents": "the list of agents and their track records",
+}
+MAX_PAGE_FACTS_CHARS = 12_000
+
+
+class Term(BaseModel):
+    term: str = Field(description="a technical word or label shown on the page")
+    meaning: str = Field(description="what it means, in a few plain words")
+
+
+class PageExplanation(BaseModel):
+    headline: str = Field(description="one sentence: the main thing this page shows right now")
+    points: list[str] = Field(min_length=2, max_length=6,
+                              description="two to six short plain sentences explaining what the figures mean")
+    terms: list[Term] = Field(default_factory=list, max_length=6,
+                              description="up to six technical words on the page, each explained simply")
+
+
+def _with_key_numbers(facts: Any) -> str:
+    """Facts as text for the number check, with numbers in figure names readable too ('last_24_hours' -> 24)."""
+    return json.dumps(facts, default=str).replace("_", " ")
+
+
+def page_messages(topic: str, facts: Any) -> list[dict[str, str]]:
+    system = (
+        "You explain a page of a software dashboard to a reader who is NOT an engineer (a manager, a student, a "
+        f"customer). The page shows {PAGE_TOPICS[topic]}. Rules:\n"
+        "1. Use ONLY the facts given. Do not invent numbers, names or reasons the facts do not support.\n"
+        "2. Plain everyday words, short sentences. Explain what the figures mean, not how the software is built.\n"
+        "3. Keep numbers exactly as given; do not compute new ones.\n"
+        "4. Never call something more or less serious than the facts say.\n"
+        "5. Each fact's name says what the number counts and its unit. Keep both exactly: a count of runs is runs, "
+        "not tasks; '0.958 ms' is less than one millisecond. Do not turn a share like 0.96 into another number.\n"
+        "6. In 'terms', explain technical labels that appear in the facts (e.g. p50, reliability, capability)."
+    )
+    facts_json = json.dumps(facts, default=str)
+    if len(facts_json) > MAX_PAGE_FACTS_CHARS:
+        facts_json = facts_json[:MAX_PAGE_FACTS_CHARS] + " …(truncated)"
+    return [{"role": "system", "content": system}, {"role": "user", "content": "Facts shown on the page:\n" + facts_json}]
+
+
+async def explain_page(topic: str, facts: Any, gateway: LLMGateway) -> dict[str, Any]:
+    """Explain what a dashboard page shows. Not stored: the page's figures change, so it is regenerated on request."""
+    if topic not in PAGE_TOPICS:
+        raise EAOSError(ErrorCode.INVALID_INPUT, f"unknown topic '{topic}'; one of {sorted(PAGE_TOPICS)}")
+    result = await gateway.generate(page_messages(topic, facts), schema=PageExplanation,
+                                    purpose=f"page_explanation:{topic}", temperature=0.1)
+    exp: PageExplanation = result.parsed
+    text = " ".join([exp.headline, *exp.points, *[t.meaning for t in exp.terms]])
+    return {"findings_kind": "model_generated", "topic": topic, "explanation": exp.model_dump(),
+            "unverified_numbers": unverified_numbers(text, _with_key_numbers(facts)), "model": result.model,
+            "latency_ms": result.latency_ms, "generated_at": datetime.now(timezone.utc).isoformat(),
+            "disclaimer": ("Written by an AI model from the figures on this page. The figures are authoritative; "
+                           "numbers in this text that are not among them are listed as unverified.")}

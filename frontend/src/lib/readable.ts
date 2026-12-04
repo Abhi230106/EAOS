@@ -90,6 +90,13 @@ export function reportMarkdown(run: Run, exp: Explanation | null): string {
   return lines.join('\n');
 }
 
+export type PageTopic = 'overview' | 'plan' | 'routing' | 'agent' | 'observability' | 'context' | 'agents';
+export interface PageExplanation {
+  findings_kind: 'model_generated'; topic: PageTopic; model: string; latency_ms: number; generated_at: string;
+  disclaimer: string; unverified_numbers: string[];
+  explanation: { headline: string; points: string[]; terms: { term: string; meaning: string }[] };
+}
+
 export function downloadText(name: string, text: string, type = 'text/markdown') {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = Object.assign(document.createElement('a'), { href: url, download: name });

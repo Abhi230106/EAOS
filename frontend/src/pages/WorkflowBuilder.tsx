@@ -7,6 +7,7 @@ import type { PlanOut, Weights } from '../lib/types';
 import { ms } from '../lib/format';
 import { Dag } from '../components/Dag';
 import { Button, Card, ErrorBox, Field, PageHeader, inputCls } from '../components/ui';
+import { ExplainPage } from '../components/ExplainPage';
 
 const DEFAULT_OBJECTIVE = 'Analyze the incident: detect anomalies, research likely causes, assess risk and write a report';
 const MAX_UPLOAD = 5 * 1024 * 1024;
@@ -166,6 +167,14 @@ export default function WorkflowBuilder() {
           {!plan && <p className="text-sm text-muted">Preview a plan to see the task graph the runtime will execute.</p>}
           {plan && (
             <div className="space-y-4">
+              <ExplainPage topic="plan" what="this plan" facts={{
+                objective, planner_used: plan.planner_used, fallback_reason: plan.fallback_reason,
+                rationale: plan.plan.rationale, warnings: plan.warnings,
+                corrections: plan.attempts.flatMap((a) => a.corrections ?? []),
+                files: Object.keys(artifacts),
+                steps: plan.plan.tasks.map((t) => ({ key: t.key, title: t.title, needs: t.required_capabilities,
+                  waits_for: t.depends_on, optional: !!t.optional })),
+              }} />
               <div className="flex flex-wrap gap-2 text-xs">
                 <span className="rounded border border-line px-2 py-1">planner used: <b className="text-fg">{plan.planner_used}</b></span>
                 {plan.plan.model && <span className="rounded border border-model/50 px-2 py-1 text-model">model: {plan.plan.model}</span>}

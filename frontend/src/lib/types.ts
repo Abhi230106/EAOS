@@ -47,7 +47,7 @@ export interface PlanSpec {
 
 export interface PlanAttempt {
   round: number; provider: string; model: string; issues: string[]; tokens_in: number | null;
-  tokens_out: number | null; latency_ms: number;
+  tokens_out: number | null; latency_ms: number; corrections?: string[];
 }
 
 export interface PlanOut {

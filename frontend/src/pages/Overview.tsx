@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { useEventStream } from '../lib/stream';
 import { duration, ms, pct, seconds, shortId, time } from '../lib/format';
 import { Card, Empty, ErrorBox, Loading, PageHeader, StateBadge, Stat, Table, td } from '../components/ui';
+import { ExplainPage } from '../components/ExplainPage';
 import { EventLog } from '../components/EventLog';
 
 type O = {
@@ -41,6 +42,19 @@ export default function Overview() {
     <>
       <PageHeader title="Overview" subtitle="Every figure on this page is aggregated from the EAOS database or measured live." />
       <ErrorBox error={overview.error} />
+      <ExplainPage topic="overview" what="this overview" facts={o && {
+        workflow_runs: { total_runs: o.runs.total, runs_started_in_last_24_hours: o.runs.last_24h,
+          runs_by_final_state: o.runs.by_state, median_run_duration: `${o.runs.duration_s_p50} s`,
+          run_duration_95th_percentile: `${o.runs.duration_s_p95} s` },
+        task_attempts: { total_attempts: o.attempts.total, share_of_attempts_that_succeeded: o.attempts.success_rate,
+          median_time_of_a_successful_attempt: `${o.attempts.duration_ms_p50} ms`,
+          successful_attempt_time_95th_percentile: `${o.attempts.duration_ms_p95} ms` },
+        agent_instances: { total: o.agents.total, online: o.agents.by_status.ONLINE ?? 0, able_to_take_work_now: o.agents.runnable },
+        ai_model: { calls: o.llm.calls, failed_calls: o.llm.failed, tokens_sent: o.llm.tokens_in, tokens_received: o.llm.tokens_out },
+        how_figures_are_calculated: o.definitions,
+        model_providers: llm.data?.providers,
+        recent_runs: runs.data?.map((r) => ({ objective: r.objective, state: r.state })),
+      }} />
       {!o ? <Loading /> : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Runs" value={o.runs.total} hint={`${o.runs.last_24h} in the last 24 h`} />

@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { useEventStream } from '../lib/stream';
 import { ms, num, shortId, time } from '../lib/format';
 import { Card, Empty, ErrorBox, PageHeader, StateBadge, Table, td } from '../components/ui';
+import { ExplainPage } from '../components/ExplainPage';
 import { EventLog } from '../components/EventLog';
 
 function Bars({ data }: { data: Record<string, number> }) {
@@ -41,6 +42,10 @@ export default function Observability() {
       <PageHeader title="Observability"
         subtitle={<>Database aggregates, model usage as recorded per call, and the live event stream. OpenTelemetry exporter: <span className="font-mono text-fg">{exporter ?? '…'}</span> (traces go to the console or an OTLP collector, not this page; each run shows its trace id).</>} />
       <ErrorBox error={o.error ?? usage.error} />
+      <ExplainPage topic="observability" what="this page" facts={ov && {
+        runs_by_state: ov.runs.by_state, task_attempts_by_state: ov.attempts.by_state,
+        model_usage_by_model: usage.data?.totals, telemetry_exporter: exporter,
+      }} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Runs by state"><Bars data={ov?.runs.by_state ?? {}} /></Card>
         <Card title="Task attempts by state"><Bars data={ov?.attempts.by_state ?? {}} /></Card>

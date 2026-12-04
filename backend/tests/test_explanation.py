@@ -76,3 +76,33 @@ def test_prompt_contains_only_computed_facts_and_the_rules():
     assert "NOT an engineer" in system["content"] and "ONLY the facts" in system["content"]
     assert '"summary": "3 failed"' in user["content"]
     assert set(RunExplanation.model_json_schema()["properties"]) == {"headline", "overview", "next_steps", "tasks"}
+
+
+@pytest.mark.db
+def test_any_page_can_be_explained_with_numbers_checked(client):
+    reply = {"headline": "48 agents are online.", "points": ["96% of attempts succeed.", "There were 7 outages.",
+                                                            "3 runs started in the last 24 hours."],
+             "terms": [{"term": "p50", "meaning": "the typical (median) time"}]}
+    gw = StubGateway(reply)
+    app.dependency_overrides[get_llm_gateway] = lambda: gw
+    facts = {"agents": {"online": 48}, "attempts": {"success_rate": 0.96}, "runs_in_last_24_hours": 3}
+    res = client.post("/api/v1/explain", json={"topic": "overview", "facts": facts})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["findings_kind"] == "model_generated" and body["topic"] == "overview"
+    assert body["unverified_numbers"] == ["7"]  # 48 and 96% are in the facts (0.96 as a percent); 7 is not
+    assert gw.calls[0][1]["purpose"] == "page_explanation:overview"
+    assert "Facts shown on the page" in gw.calls[0][0][1]["content"]
+    bad = client.post("/api/v1/explain", json={"topic": "weather", "facts": {}})
+    assert bad.status_code == 422 and "unknown topic" in bad.json()["error"]["message"]
+
+
+@pytest.mark.db
+def test_page_explanation_needs_the_api_key(client, monkeypatch):
+    from pydantic import SecretStr
+    from app.core.auth import key_store
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "API_KEYS", SecretStr("ci=" + "k" * 30))
+    key_store.reset()
+    assert client.post("/api/v1/explain", json={"topic": "overview", "facts": {}}).status_code == 401
+    key_store.reset()

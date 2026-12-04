@@ -4,7 +4,7 @@ import type {
   RunSummary, Sample, SampleBundle, SelectionDecision, Weights,
 } from './types';
 import { getApiKey, signalUnauthorized } from './auth';
-import type { Explanation } from './readable';
+import type { Explanation, PageExplanation, PageTopic } from './readable';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -101,6 +101,7 @@ export const api = {
     }
   },
   explain: (id: string) => request<Explanation>('POST', `${v1}/runs/${id}/explanation`),
+  explainPage: (topic: PageTopic, facts: unknown) => request<PageExplanation>('POST', `${v1}/explain`, { topic, facts }),
   preview: (required_capabilities: string[], weights?: Weights | null) =>
     request<Preview>('POST', `${v1}/selection/preview`, { required_capabilities, weights: weights ?? undefined }),
 

@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import type { Candidate } from '../lib/types';
 import { ms, pct, shortId } from '../lib/format';
 import { Button, Card, Empty, ErrorBox, Field, Loading, PageHeader, StateBadge, inputCls } from '../components/ui';
+import { ExplainPage } from '../components/ExplainPage';
 
 const FEATURES = ['capability', 'reliability', 'availability', 'performance'] as const;
 const FEATURE_HELP: Record<string, string> = {
@@ -65,6 +66,23 @@ function Decision({ title, weights, ranked, rejected, chosen }: {
   );
 }
 
+/** The figures a routing decision shows, without the bulky raw evidence. */
+function routingFacts(d: ({ task: string; attempt: number; weights: Record<string, unknown>; ranked: Candidate[]; rejected: { agent_key: string; reason: string }[] })) {
+  return {
+    task: d.task, attempt: d.attempt, strategy: d.weights.strategy,
+    weights: { capability: d.weights.capability, reliability: d.weights.reliability, availability: d.weights.availability,
+      performance: d.weights.performance },
+    chosen: d.ranked[0]?.agent_key ?? null,
+    candidates: d.ranked.map((c) => {
+      const ev = c.evidence as Record<string, unknown>;
+      return { agent: c.agent_key, rank: c.rank, score: c.score, features: c.features,
+        history: { recent_attempts: ev.samples, successes: ev.successes, failures: ev.failures,
+          median_time_of_a_successful_attempt: ev.p50_ms == null ? null : `${ev.p50_ms} ms` } };
+    }),
+    rejected: d.rejected,
+  };
+}
+
 function RunRouting({ id }: { id: string }) {
   const run = useQuery({ queryKey: ['run', id], queryFn: () => api.run(id) });
   const sel = useQuery({ queryKey: ['selections', id], queryFn: () => api.selections(id) });
@@ -75,6 +93,9 @@ function RunRouting({ id }: { id: string }) {
       <PageHeader title={<>Routing for run <Link className="font-mono text-accent" to={`/runs/${id}`}>{shortId(id)}</Link></>}
         subtitle="Every routing decision as persisted: eligibility filter, then score = Σ weight × feature. Ties: lower cost, then key." />
       <ErrorBox error={run.error ?? sel.error} />
+      <ExplainPage topic="routing" what="these routing decisions" facts={sel.data && sel.data.map((d) => routingFacts({
+        task: tasks.get(d.run_task_id)?.task_key ?? d.run_task_id, attempt: d.attempt_no, weights: d.weights,
+        ranked: d.ranked, rejected: d.rejected }))} />
       {sel.data?.length === 0 && <Empty>No routing decisions recorded for this run yet.</Empty>}
       <div className="space-y-5">
         {(sel.data ?? []).map((d) => {
@@ -112,6 +133,8 @@ function PreviewRouting() {
           <ErrorBox error={preview.error} />
           {preview.data && (
             <div className="mt-4">
+              <ExplainPage topic="routing" what="this routing preview" facts={routingFacts({ task: input, attempt: 1,
+                weights: preview.data.weights, ranked: preview.data.ranked, rejected: preview.data.rejected })} />
               <Decision title={<span>Would choose: <span className="font-mono text-accent">{preview.data.chosen ?? 'nobody'}</span></span>}
                 weights={preview.data.weights} ranked={preview.data.ranked} rejected={preview.data.rejected} chosen={preview.data.chosen} />
             </div>

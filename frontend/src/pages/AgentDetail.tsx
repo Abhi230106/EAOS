@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { dateTime, ms, pct, shortId } from '../lib/format';
 import type { Agent } from '../lib/types';
 import { Button, Card, Empty, ErrorBox, Field, Json, Loading, PageHeader, StateBadge, Stat, Table, inputCls, td } from '../components/ui';
+import { ExplainPage } from '../components/ExplainPage';
 
 export default function AgentDetail() {
   const { key = '' } = useParams();
@@ -38,6 +39,20 @@ export default function AgentDetail() {
       <ErrorBox error={check.error ?? remove.error} />
       <p className="mb-5 max-w-3xl text-sm text-fg-2">{a.description}</p>
 
+      <ExplainPage topic="agent" what="this agent" facts={{
+        agent: a.agent_key, name: a.name, description: a.description, status: a.enabled ? a.status : 'DISABLED',
+        capabilities: a.capabilities, permitted_tools: a.permitted_tools, time_limit_per_attempt: `${a.timeout_s} s`,
+        max_tasks_at_the_same_time: a.max_concurrency, inputs: Object.keys((a.input_schema.properties as object | undefined) ?? {}),
+        outputs: Object.keys((a.output_schema.properties as object | undefined) ?? {}),
+        track_record: m && { reliability_share: m.reliability, recent_attempts_counted: m.samples, successes: m.successes,
+          failures: m.failures, timeouts: m.timeouts,
+          median_time_of_a_successful_attempt: m.p50_ms === null ? 'no successful attempts yet' : `${m.p50_ms} ms`,
+          attempts_running_now: m.in_flight,
+          formula: `(successes + ${m.prior.alpha}) / (attempts + ${m.prior.alpha + m.prior.beta}) over the last ${m.window} attempts` },
+        simulated_fault: a.fault ?? null,
+        recent_attempts: (attempts.data ?? []).map((t) => ({ state: t.state, error: t.error_code,
+          simulated_fault: !!t.injected, duration: t.duration_ms === null ? null : `${t.duration_ms} ms` })),
+      }} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Reliability" value={m ? pct(m.reliability) : '…'}
           hint={m ? `(successes + ${m.prior.alpha}) / (n + ${m.prior.alpha + m.prior.beta}) over last ${m.window} attempts` : ''} />

@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import type { Json as JsonT, RunTask } from '../lib/types';
 import { shortId } from '../lib/format';
 import { Button, Card, Empty, ErrorBox, Json, KindBadge, Loading, PageHeader, StateBadge } from '../components/ui';
+import { ExplainPage } from '../components/ExplainPage';
 
 const LABELS: Record<string, string> = {
   profile: 'Dataset profile', quality: 'Data quality', anomalies: 'Outlier detection', statistics: 'Statistics',
@@ -90,6 +91,12 @@ function RunContext({ id }: { id: string }) {
       <PageHeader title={<>Context & artifacts · <Link className="font-mono text-accent" to={`/runs/${id}`}>{shortId(id)}</Link></>}
         subtitle="Run-scoped shared context: one versioned entry per task that succeeded. Nothing here is shared with other runs." />
       <ErrorBox error={run.error ?? ctx.error} />
+      <ExplainPage topic="context" what="this run's results" facts={run.data && {
+        objective: run.data.objective, state: run.data.state,
+        steps: run.data.tasks.map((t) => ({ step: t.title, state: t.state, provenance: t.findings_kind,
+          summary: (t.output as { summary?: string } | null)?.summary ?? null, error: t.error?.message ?? null })),
+        stored_entries: Object.keys(ctx.data ?? {}),
+      }} />
       {report && <div className="mb-5"><Report task={report} runId={id} /></div>}
       <Card title="Task results" className="mb-5">
         <div className="divide-y divide-line">
