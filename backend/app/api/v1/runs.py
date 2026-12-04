@@ -10,9 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.run_schemas import (
     AttemptOut, EventOut, PlanOut, PlanRequest, RunCreate, RunOut, RunSummaryOut, SelectionOut,
 )
+from app.core.errors import EAOSError, ErrorCode
 from app.llm.gateway import LLMGateway, get_llm_gateway
 from app.planning.llm_planner import plan_objective
 from app.registry.catalog import agent_catalog
+from app.reporting.explain import explain_run, stored_explanation
 from app.selection.selector import capability_view
 from app.db.models import AgentRow
 from app.db.repositories import RunRepository
@@ -114,3 +116,19 @@ async def run_context(run_id: uuid.UUID, session: AsyncSession = Depends(get_ses
     repo = RunRepository(session)
     await repo.require_run(run_id)
     return await repo.context_snapshot(run_id)
+
+
+@router.get("/runs/{run_id}/explanation")
+async def get_run_explanation(run_id: uuid.UUID, session: AsyncSession = Depends(get_session)) -> dict:
+    """The stored plain-language explanation of this run (model-generated, D-33), or 404 if none yet."""
+    value = await stored_explanation(session, run_id)
+    if value is None:
+        raise EAOSError(ErrorCode.NOT_FOUND, "no explanation yet; POST to this URL to generate one")
+    return value
+
+
+@router.post("/runs/{run_id}/explanation")
+async def create_run_explanation(run_id: uuid.UUID, session: AsyncSession = Depends(get_session),
+                                 gateway: LLMGateway = Depends(get_llm_gateway)) -> dict:
+    """Ask the model to explain the finished run in plain language (takes ~20-60 s on a local model)."""
+    return await explain_run(session, run_id, gateway)

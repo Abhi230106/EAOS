@@ -4,6 +4,7 @@ import type {
   RunSummary, Sample, SampleBundle, SelectionDecision, Weights,
 } from './types';
 import { getApiKey, signalUnauthorized } from './auth';
+import type { Explanation } from './readable';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -92,6 +93,14 @@ export const api = {
   attempts: (id: string, key: string) => get<Attempt[]>(`/runs/${id}/tasks/${key}/attempts`),
   selections: (id: string) => get<SelectionDecision[]>(`/runs/${id}/selections`),
   context: (id: string) => get<Record<string, Json>>(`/runs/${id}/context`),
+  /** The stored plain-language explanation (D-33), or null when none has been written yet. */
+  explanation: async (id: string): Promise<Explanation | null> => {
+    try { return await get<Explanation>(`/runs/${id}/explanation`); } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
+  explain: (id: string) => request<Explanation>('POST', `${v1}/runs/${id}/explanation`),
   preview: (required_capabilities: string[], weights?: Weights | null) =>
     request<Preview>('POST', `${v1}/selection/preview`, { required_capabilities, weights: weights ?? undefined }),
 

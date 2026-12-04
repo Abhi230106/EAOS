@@ -160,11 +160,17 @@ class APIContractGuardianAgent(BaseAgent):
         findings = {"breaking": r["breaking"], "additive": r["additive"], "required_bump": r["required_bump"],
                     "version_bump_declared": r["version_bump_declared"], "version_ok": r["version_ok"],
                     "breaking_changes": [f"{c['change']}: {c['where']}" for c in r["breaking_changes"]][:20]}
-        verdict = ("" if r["version_ok"] is None else
-                   " Declared version bump is sufficient." if r["version_ok"] else
-                   f" Declared bump '{r['version_bump_declared']}' is NOT enough.")
-        summary = (f"{r['breaking']} breaking and {r['additive']} additive change(s); requires a "
-                   f"{r['required_bump']} version bump ({r['base_version']} -> {r['head_version']}).{verdict}")
+        change = f"{r['base_version']} -> {r['head_version']}"
+        if r["version_ok"] is None:
+            verdict = f"These need a {r['required_bump']} version bump (the declared versions could not be compared)."
+        elif r["version_ok"]:
+            verdict = (f"These need a {r['required_bump']} version bump, and {change} "
+                       f"({r['version_bump_declared']}) is enough.")
+        else:
+            verdict = (f"These need a {r['required_bump']} version bump, but {change} is only a "
+                       f"{r['version_bump_declared']} bump, so existing API users could break without warning.")
+        summary = (f"{r['breaking']} breaking change(s) (existing API users must change their code) and "
+                   f"{r['additive']} additive change(s). {verdict}")
         return done(findings, summary, r)
 
 
@@ -187,7 +193,12 @@ class ReleaseGatekeeperAgent(BaseAgent):
         findings = {"decision": r["decision"], "blocking_failures": r["blocking_failures"],
                     "warnings": r["warnings"], "not_evaluated": r["not_evaluated"],
                     "unavailable_evidence": ctx.unavailable_inputs}
-        why = ("; blocked by: " + ", ".join(r["blocking_failures"]) if r["blocking_failures"] else
-               "; risks: " + ", ".join(r["warnings"] + [f"{g} (no evidence)" for g in r["not_evaluated"]])
-               if r["warnings"] or r["not_evaluated"] else "")
-        return done(findings, f"Release decision: {r['decision']}{why}.", r)
+        quote = lambda names: ", ".join(f"'{n}'" for n in names)  # noqa: E731
+        parts = [f"Release decision: {r['decision']}."]
+        if r["blocking_failures"]:
+            parts.append(f"Requirements not met: {quote(r['blocking_failures'])}.")
+        if r["warnings"]:
+            parts.append(f"Warnings (do not block on their own): {quote(r['warnings'])}.")
+        if r["not_evaluated"]:
+            parts.append(f"Not checked, no evidence: {quote(r['not_evaluated'])}.")
+        return done(findings, " ".join(parts), r)

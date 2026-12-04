@@ -1,16 +1,20 @@
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { Download, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { useEventStream } from '../lib/stream';
 import type { RunTask } from '../lib/types';
 import { dateTime, duration, ms, shortId } from '../lib/format';
 import { Dag } from '../components/Dag';
+import { PlainLanguageCard, RawJson, ReadableFindings, TaskPlainLanguage } from '../components/Readable';
+import { downloadText, reportMarkdown, type TaskExplanation } from '../lib/readable';
 import { EventLog } from '../components/EventLog';
 import { Button, Card, ErrorBox, Json, KindBadge, Loading, PageHeader, StateBadge, Table, td } from '../components/ui';
 
-function TaskInspector({ runId, task, onClose }: { runId: string; task: RunTask; onClose: () => void }) {
+function TaskInspector({ runId, task, onClose, explanation }: {
+  runId: string; task: RunTask; onClose: () => void; explanation?: TaskExplanation;
+}) {
   const attempts = useQuery({
     queryKey: ['attempts', runId, task.task_key, task.attempt_count, task.state],
     queryFn: () => api.attempts(runId, task.task_key),
@@ -36,6 +40,11 @@ function TaskInspector({ runId, task, onClose }: { runId: string; task: RunTask;
         {out && typeof out.summary === 'string' && (
           <div className="rounded-md border border-line bg-bg px-3 py-2">{out.summary}</div>
         )}
+        {explanation && <TaskPlainLanguage te={explanation} />}
+        {out && out.findings !== undefined && (<>
+          <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted">Key findings <KindBadge kind={task.findings_kind} /></div>
+          <ReadableFindings value={out.findings} />
+        </>)}
         {task.error && (
           <div className="rounded-md border border-err/40 bg-err/10 px-3 py-2 text-err">
             <span className="mr-2 font-mono text-xs">{String(task.error.code ?? '')}</span>{String(task.error.message ?? '')}
@@ -54,7 +63,7 @@ function TaskInspector({ runId, task, onClose }: { runId: string; task: RunTask;
             </tr>
           ))}
         </Table>
-        {out && (<><div className="text-xs uppercase tracking-wider text-muted">Output</div><Json value={out} maxHeight="max-h-[28rem]" /></>)}
+        {out && <RawJson value={out} />}
       </div>
     </div>
   );
@@ -75,6 +84,8 @@ export default function RunMonitor() {
     },
   });
   const cancel = useMutation({ mutationFn: () => api.cancelRun(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['run', id] }) });
+  const explanation = useQuery({ queryKey: ['explanation', id], queryFn: () => api.explanation(id), retry: 1 });
+  const explain = useMutation({ mutationFn: () => api.explain(id), onSuccess: (e) => qc.setQueryData(['explanation', id], e) });
   const traceId = useMemo(() => {
     const started = stream.events.find((e) => e.event_type === 'RUN_STARTED');
     return (started?.payload?.trace_id as string | undefined) ?? null;
@@ -95,6 +106,9 @@ export default function RunMonitor() {
           <StateBadge state={r.state} />
           <Link to={`/runs/${id}/routing`}><Button>Routing</Button></Link>
           <Link to={`/runs/${id}/context`}><Button>Context & report</Button></Link>
+          <Button disabled={r.active} onClick={() => downloadText(`eaos-run-${shortId(r.id)}.md`, reportMarkdown(r, explanation.data ?? null))}>
+            <Download className="h-4 w-4" />Download report
+          </Button>
           {r.active && <Button variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>Cancel run</Button>}
         </>} />
       <ErrorBox error={cancel.error} />
@@ -112,6 +126,11 @@ export default function RunMonitor() {
       {r.error && r.state !== 'SUCCEEDED' && (
         <div className="mb-4 rounded-md border border-err/30 bg-err/5 px-3 py-2 text-xs text-err">{String(r.error.message ?? '')}</div>
       )}
+
+      <PlainLanguageCard exp={explanation.data ?? null} canExplain={!r.active} pending={explain.isPending}
+        error={explain.error ?? explanation.error} onExplain={() => explain.mutate()}
+        taskTitles={Object.fromEntries(r.tasks.map((t) => [t.task_key, t.title]))}
+        taskStates={Object.fromEntries(r.tasks.map((t) => [t.task_key, t.state]))} onOpenTask={setSelected} />
 
       <Card title="Task graph" actions={<span className="text-xs text-muted">click a task to inspect · dashed = optional</span>}>
         <Dag tasks={r.tasks.map((t) => ({ key: t.task_key, title: t.title, depends_on: t.depends_on, required_capabilities: t.required_capabilities,
@@ -137,7 +156,8 @@ export default function RunMonitor() {
           <EventLog events={stream.events} height="h-96" />
         </Card>
       </div>
-      {task && <TaskInspector runId={id} task={task} onClose={() => setSelected(null)} />}
+      {task && <TaskInspector runId={id} task={task} onClose={() => setSelected(null)}
+        explanation={explanation.data?.explanation.tasks.find((t) => t.task_key === task.task_key)} />}
     </>
   );
 }

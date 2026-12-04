@@ -118,7 +118,8 @@ function RunContext({ id }: { id: string }) {
               {keys.map((k) => (
                 <button key={k} onClick={() => setKey(k)}
                   className={'flex w-full items-center justify-between rounded px-2 py-1.5 text-left font-mono text-xs ' + (k === shown ? 'bg-accent/10 text-accent' : 'text-fg-2 hover:bg-elevated')}>
-                  {k}<KindBadge kind={tasks.get(k)?.findings_kind} />
+                  {k === '_explanation' ? 'plain-language explanation' : k}
+                  <KindBadge kind={k === '_explanation' ? 'model_generated' : tasks.get(k)?.findings_kind} />
                 </button>
               ))}
             </div>
