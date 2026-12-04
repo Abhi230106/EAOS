@@ -26,7 +26,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
-from app.compiler.plan_compiler import CapabilityView, check_plan, expected_producer
+from app.compiler.plan_compiler import ARTIFACT_KEY, CapabilityView, check_plan, expected_producer
 from app.contracts.plan import InputRef, PlanSpec, TaskSpec
 from app.core.errors import EAOSError, ErrorCode
 from app.core.logging import get_logger
@@ -255,10 +255,11 @@ def wire_declared_inputs(spec: PlanSpec, view: CapabilityView) -> list[str]:
     return notes
 
 
-def coerce_literals(spec: PlanSpec, view: CapabilityView) -> list[str]:
-    """Fix two unambiguous type slips in place, against the agents' declared input schemas (D-30): one string
-    where a list of strings is expected becomes a one-element list; a numeric string where a number is
-    expected becomes that number. Anything else is left for the compiler to report."""
+def coerce_literals(spec: PlanSpec, view: CapabilityView, artifact_names: set[str] | None = None) -> list[str]:
+    """Fix unambiguous slips in place, against the agents' declared input schemas (D-30): one string where a
+    list of strings is expected becomes a one-element list; a numeric string where a number is expected becomes
+    that number; a file name put in an input that does not take a file (e.g. ``as_of='iam_users.csv'``) is
+    dropped so the agent's default applies (D-36). Anything else is left for the compiler to report."""
     notes = []
     for task in spec.tasks:
         agents = view.runnable_for(task.required_capabilities)
@@ -266,6 +267,13 @@ def coerce_literals(spec: PlanSpec, view: CapabilityView) -> list[str]:
             if hasattr(value, "ref") or not isinstance(value, str):
                 continue
             props = [((a.input_schema or {}).get("properties") or {}).get(name) or {} for a in agents]
+            if (artifact_names and value in artifact_names and props
+                    and all(isinstance(p, dict) and p.get("type") == "string" and not p.get(ARTIFACT_KEY)
+                            for p in props)):
+                del task.inputs[name]
+                notes.append(f"task '{task.key}': dropped input '{name}'={value!r} (a file name, but '{name}' "
+                             "does not take a file; the agent default applies)")
+                continue
             types = {p.get("type") for p in props if isinstance(p, dict)}
             new: Any = value
             if types == {"array"}:
@@ -302,7 +310,7 @@ class LLMPlanner:
                       "tokens_out": result.tokens_out, "latency_ms": result.latency_ms}
             try:
                 spec, notes = draft_to_spec(objective, result.parsed, result.model, set(artifacts or {}))
-                record["corrections"] = notes + coerce_literals(spec, view) + wire_declared_inputs(spec, view)
+                record["corrections"] = notes + coerce_literals(spec, view, set(artifacts or {})) + wire_declared_inputs(spec, view)
                 issues = check_plan(spec, view, set(artifacts) if artifacts is not None else None)
             except ValidationError as exc:
                 spec, issues = None, _validation_issues(exc)

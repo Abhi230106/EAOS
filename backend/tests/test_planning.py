@@ -199,6 +199,19 @@ async def test_whole_task_references_mean_its_findings_and_single_values_are_coe
     assert gate.depends_on == ["t1"] and len(out.attempts) == 1 and len(out.attempts[0]["corrections"]) == 5
 
 
+async def test_a_file_name_in_an_input_that_does_not_take_a_file_is_dropped():
+    """Live finding (D-36): the model set the access reviewer's ``as_of`` date to 'iam_users.csv'."""
+    in_schema = {"type": "object", "properties": {
+        "source": {"type": "string", "x-eaos-artifact": True}, "as_of": {"type": "string"}}}
+    view = CapabilityView((AgentView("a", "A.", frozenset({"access_review"}), True, input_schema=in_schema),))
+    reply = {"rationale": "r", "tasks": [{"key": "acc", "title": "acc", "required_capabilities": ["access_review"],
+                                          "input_values": {"source": "iam.csv", "as_of": "iam.csv"}}]}
+    out = await plan_objective("review access in iam.csv", None, mode="llm", view=view,
+                               gateway=StubGateway(reply), artifacts={"iam.csv": "user,role"})
+    assert out.plan.tasks[0].inputs == {"source": "iam.csv"}
+    assert any("dropped input 'as_of'" in n for n in out.attempts[0]["corrections"])
+
+
 def test_a_referenced_output_must_have_a_type_the_input_accepts():
     """Evaluation finding (D-30): a task's findings (an object) wired into a file-name input (a string)."""
     view = CapabilityView((

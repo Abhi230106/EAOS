@@ -31,7 +31,7 @@ Say: "EAOS is a control plane and runtime for multi-agent workflows. You give it
 Show the list: 24 agents in four areas (production reliability, release engineering, delivery/cost/capacity, access compliance), each running as **two instances** (48 rows). Click one (e.g. `agent-release-gatekeeper`) to show its contract: capabilities, input/output schema, permitted tools, reliability computed from its history.
 
 ### 3. Release readiness, the main demo (3 min): *Workflow Builder*
-1. *Scenario* → **Payments release 1.5.0 readiness**. Point at the planted problems listed below the objective ("these are hidden in the files; let's see if the agents find them").
+1. *Scenario* → under *Release engineering*, **Release 1.5.0: full go / no-go**. Point at the planted problems listed below the objective ("these are hidden in the files; let's see if the agents find them").
 2. *Planner* → **rule (deterministic)** → *Preview plan*. Show the graph: six checks in parallel, then the release gate.
 3. *Run this plan*. The **Execution Monitor** opens: tasks turn green live, the event log streams.
 4. Click the **release_gate** task: "Release decision: NO-GO. Requirements not met: 'no failing tests', …" (those rules failed). Point at the **computed** badge and the readable **Key findings**.
@@ -41,7 +41,7 @@ Show the list: 24 agents in four areas (production reliability, release engineer
 Say: "It found every planted problem. The decision is computed from explicit rules; the plain-language card is the AI explaining those computed results, clearly labelled."
 
 ### 4. Incident investigation with the LLM (2 min): *Workflow Builder*
-1. *Scenario* → **Payments outage on 2026-11-20**, *Planner* → **auto (LLM → validate → fallback)** → *Preview plan* (takes ~5-30 s; talk meanwhile: "the local model writes the plan; EAOS validates it, corrects it, repairs it once, and falls back to rules if it is still wrong").
+1. *Scenario* → under *Production incidents*, **Payments outage: full investigation and postmortem**, *Planner* → **auto (LLM → validate → fallback)** → *Preview plan* (takes ~5-30 s; talk meanwhile: "the local model writes the plan; EAOS validates it, corrects it, repairs it once, and falls back to rules if it is still wrong").
 2. Show "planner used: llm", the **model-generated rationale** label, and any recorded corrections.
 3. *Run this plan*. Open the **postmortem** task: computed timeline and the top cause **D-1043**, plus the labelled model-written summary, and the check for numbers the model could not back up.
 
@@ -59,6 +59,14 @@ Open the results table (seven measured runs). Key numbers from the final run: 16
 
 ### 7. Close (30 s)
 Limits and future work: single process (no distributed workers yet), API keys without roles/SSO, synthetic data. Part II roadmap: distributed workers, approval gates, MCP tools, remote agents.
+
+### Optional: typed request (the AI reads plain English)
+
+In *Workflow Builder*, type into **…or describe what you need**: `who still has admin rights but no two-factor login?` →
+**Understand with AI** (~5-20 s). Point at the purple *AI-written* box: the model matched it to a ready-made scenario,
+loaded its files, rewrote the objective and set the planner to *auto*. Say: "the AI only chooses from the 50 scenarios
+and rewrites the objective; the plan is still validated before anything runs. If nothing fits, it says so." Then
+*Preview plan* → *Run this plan* as before.
 
 ## Part 3: backup plans
 

@@ -1,7 +1,7 @@
 // Typed client for /api/v1. Same-origin: the Vite dev server (and the Stage 11 container) proxies /api.
 import type {
   Agent, AgentAttempt, AgentHealth, AgentMetrics, Attempt, Json, PlanOut, PlanSpec, Preview, Run, RunEvent,
-  RunSummary, Sample, SampleBundle, SelectionDecision, Weights,
+  RequestInterpretation, RunSummary, Sample, SampleBundle, Scenario, ScenarioSummary, SelectionDecision, Weights,
 } from './types';
 import { getApiKey, signalUnauthorized } from './auth';
 import type { Explanation, PageExplanation, PageTopic } from './readable';
@@ -68,6 +68,10 @@ export const api = {
   sample: (name: string) => get<{ name: string; csv: string }>(`/samples/${encodeURIComponent(name)}`),
   bundles: () => get<SampleBundle[]>('/sample-bundles'),
   bundle: (name: string) => get<SampleBundle & { artifacts: Record<string, string> }>(`/sample-bundles/${encodeURIComponent(name)}`),
+
+  scenarios: () => get<ScenarioSummary[]>('/scenarios'),
+  scenario: (id: string) => get<Scenario>(`/scenarios/${encodeURIComponent(id)}`),
+  interpretRequest: (text: string) => request<RequestInterpretation>('POST', `${v1}/scenarios/interpret`, { request: text }),
 
   agents: () => get<Agent[]>('/agents'),
   agent: (key: string) => get<Agent>(`/agents/${key}`),

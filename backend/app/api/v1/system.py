@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +17,7 @@ from app.db.models import AgentRow, ExecutionEventRow, LLMUsageRow, RunRow, RunT
 from app.db.repositories import AgentRepository
 from app.db.session import database_status, get_session
 from app.llm.gateway import LLMGateway, get_llm_gateway
+from app.planning import scenarios
 from app.registry.catalog import agent_catalog
 
 router = APIRouter(tags=["system"])
@@ -164,6 +166,28 @@ async def get_bundle(name: str) -> dict:
     meta = json.loads((d / "bundle.json").read_text(encoding="utf-8"))
     files = {p.name: p.read_text(encoding="utf-8") for p in sorted(d.iterdir()) if p.is_file() and p.name != "bundle.json"}
     return {"name": name, **meta, "artifacts": files}
+
+
+@router.get("/scenarios")
+async def get_scenarios() -> list[dict]:
+    """50 ready-made requests over the synthetic sample data (D-36)."""
+    return scenarios.list_scenarios()
+
+
+class InterpretRequest(BaseModel):
+    request: str = Field(description="what the user needs, in their own words")
+
+
+@router.post("/scenarios/interpret")
+async def interpret(body: InterpretRequest, gateway: LLMGateway = Depends(get_llm_gateway)) -> dict:
+    """Ask the local model to match a typed request to a scenario and restate it (model-generated, labelled)."""
+    return await scenarios.interpret_request(body.request, gateway)
+
+
+@router.get("/scenarios/{scenario_id}")
+async def get_scenario(scenario_id: str) -> dict:
+    """A scenario with its objective, the sample files it runs on and the planted ground truth."""
+    return scenarios.load_scenario(scenario_id)
 
 
 @router.get("/agents/{agent_key}/attempts")

@@ -98,4 +98,20 @@ export interface SampleBundle {
   name: string; title: string; objective: string; ground_truth: string[]; files: string[]; synthetic: boolean;
 }
 
+export interface ScenarioSummary {
+  id: string; category: string; title: string; objective: string; planner: 'rule' | 'auto';
+  bundles: string[]; dataset: string | null;
+}
+
+export interface Scenario extends ScenarioSummary {
+  artifacts: Record<string, string>; dataset_csv: string | null; ground_truth: string[]; synthetic: boolean;
+}
+
+/** POST /scenarios/interpret: the model's reading of a typed request (always model-generated). */
+export interface RequestInterpretation {
+  findings_kind: 'model_generated'; request: string; scenario_id: string | null; scenario_title: string | null;
+  objective: string; reason: string; rejected_scenario_id: string | null; model: string; latency_ms: number;
+  disclaimer: string;
+}
+
 export interface Weights { capability: number; reliability: number; availability: number; performance: number }

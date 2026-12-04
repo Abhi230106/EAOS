@@ -1,0 +1,577 @@
+[
+ {
+  "id": "s01",
+  "category": "Production incidents",
+  "title": "Payments outage: full investigation and postmortem",
+  "objective": "Investigate the payments outage: analyse the logs and SLOs, find which change caused it and draft a postmortem",
+  "bundle": "production_incident",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s02",
+  "category": "Production incidents",
+  "title": "Which deploy caused the outage?",
+  "objective": "Root cause: which change or deploy caused the payments outage on Nov 20?",
+  "bundle": "production_incident",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s03",
+  "category": "Production incidents",
+  "title": "Find error bursts in application logs",
+  "objective": "Analyse the application logs for error bursts and the most common errors",
+  "bundle": "production_incident",
+  "files": [
+   "app.log"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s04",
+  "category": "Production incidents",
+  "title": "SLO compliance and error budget",
+  "objective": "Check our SLO compliance and error budget for every service",
+  "bundle": "production_incident",
+  "files": [
+   "requests.csv"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s05",
+  "category": "Production incidents",
+  "title": "Root cause from logs and metrics only",
+  "objective": "Root cause analysis from the logs and request metrics",
+  "bundle": "production_incident",
+  "files": [
+   "app.log",
+   "requests.csv"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s06",
+  "category": "Production incidents",
+  "title": "Draft a blameless postmortem",
+  "objective": "Draft a blameless postmortem for the payments outage",
+  "bundle": "production_incident",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s07",
+  "category": "Production incidents",
+  "title": "Error budget burn and suspect changes",
+  "objective": "How much error budget did payments-api burn, and which change is to blame?",
+  "bundle": "production_incident",
+  "files": [
+   "requests.csv",
+   "deploys.csv"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s08",
+  "category": "Production incidents",
+  "title": "AI-planned: figure out why payments went down",
+  "objective": "Payments went down on Nov 20. Figure out why and write it up.",
+  "bundle": "production_incident",
+  "files": null,
+  "dataset": null,
+  "planner": "auto"
+ },
+ {
+  "id": "s09",
+  "category": "Release engineering",
+  "title": "Release 1.5.0: full go / no-go",
+  "objective": "Check if the payments release is ready to ship: tests, dependencies, secrets, code quality, API changes and change risk, then decide go or no-go",
+  "bundle": "release_readiness",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s10",
+  "category": "Release engineering",
+  "title": "Run the quality gate for 1.5.0",
+  "objective": "Run the quality gate for payments release 1.5.0 and decide go or no-go",
+  "bundle": "release_readiness",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s11",
+  "category": "Release engineering",
+  "title": "Release check: test results and flaky tests",
+  "objective": "Is the release ready to ship? Check the test results and flaky tests",
+  "bundle": "release_readiness",
+  "files": [
+   "junit.xml",
+   "test_history.csv"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s12",
+  "category": "Release engineering",
+  "title": "Release check: dependency vulnerabilities",
+  "objective": "Release check: audit the dependencies for known vulnerabilities",
+  "bundle": "release_readiness",
+  "files": [
+   "requirements.txt",
+   "package.json",
+   "advisories.json"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s13",
+  "category": "Release engineering",
+  "title": "Before we ship: scan for leaked secrets",
+  "objective": "Before we ship the release, scan the code and config for leaked secrets",
+  "bundle": "release_readiness",
+  "files": [
+   "config.py",
+   "charge.py"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s14",
+  "category": "Release engineering",
+  "title": "Release review: code quality of the payment code",
+  "objective": "Release review: check the code quality and complexity of the payment code",
+  "bundle": "release_readiness",
+  "files": [
+   "charge.py"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s15",
+  "category": "Release engineering",
+  "title": "Ready to ship the API? Breaking changes",
+  "objective": "Ready to ship the new API? Check for breaking changes and correct versioning",
+  "bundle": "release_readiness",
+  "files": [
+   "openapi_base.json",
+   "openapi_head.json"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s16",
+  "category": "Release engineering",
+  "title": "Release risk from git history",
+  "objective": "Release risk: which files and commits in this release are the riskiest?",
+  "bundle": "release_readiness",
+  "files": [
+   "git_log.txt"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s17",
+  "category": "Release engineering",
+  "title": "Is the release secure enough to ship?",
+  "objective": "Is the release secure enough to ship? Check vulnerabilities and secrets",
+  "bundle": "release_readiness",
+  "files": [
+   "config.py",
+   "charge.py",
+   "requirements.txt",
+   "package.json",
+   "advisories.json"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s18",
+  "category": "Release engineering",
+  "title": "Go / no-go on tests and API compatibility",
+  "objective": "Go/no-go decision based on the tests and API compatibility",
+  "bundle": "release_readiness",
+  "files": [
+   "junit.xml",
+   "test_history.csv",
+   "openapi_base.json",
+   "openapi_head.json"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s19",
+  "category": "Release engineering",
+  "title": "Hotfix release: quick go / no-go",
+  "objective": "Quick go/no-go for a hotfix release: tests, secrets and code quality",
+  "bundle": "release_readiness",
+  "files": [
+   "junit.xml",
+   "config.py",
+   "charge.py"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s20",
+  "category": "Release engineering",
+  "title": "AI-planned: can we ship payments 1.5.0?",
+  "objective": "Can we ship payments 1.5.0? Check everything that matters and tell me yes or no.",
+  "bundle": "release_readiness",
+  "files": null,
+  "dataset": null,
+  "planner": "auto"
+ },
+ {
+  "id": "s21",
+  "category": "Delivery performance",
+  "title": "DORA metrics for the last two months",
+  "objective": "Report our DORA metrics for the last two months",
+  "bundle": "delivery_performance",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s22",
+  "category": "Delivery performance",
+  "title": "Deployment frequency and lead time",
+  "objective": "What is our deployment frequency and lead time?",
+  "bundle": "delivery_performance",
+  "files": [
+   "deployments.csv"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s23",
+  "category": "Delivery performance",
+  "title": "Worst change failure rate by service",
+  "objective": "DORA metrics: which service has the worst change failure rate?",
+  "bundle": "delivery_performance",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s24",
+  "category": "Delivery performance",
+  "title": "How fast do we restore service?",
+  "objective": "DORA: how quickly do we restore service after incidents?",
+  "bundle": "delivery_performance",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s25",
+  "category": "Delivery performance",
+  "title": "Delivery performance summary for leadership",
+  "objective": "Prepare a delivery performance summary of our DORA metrics",
+  "bundle": "delivery_performance",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s26",
+  "category": "Cost and capacity",
+  "title": "Cloud cost and capacity review",
+  "objective": "Review our cloud costs and forecast capacity: what is driving spend and what will run out first",
+  "bundle": "cloud_cost_capacity",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s27",
+  "category": "Cost and capacity",
+  "title": "What is driving cloud spend?",
+  "objective": "What is driving our cloud spend?",
+  "bundle": "cloud_cost_capacity",
+  "files": [
+   "billing.csv"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s28",
+  "category": "Cost and capacity",
+  "title": "FinOps: idle and unallocated cost",
+  "objective": "FinOps review: find idle and unallocated cloud costs",
+  "bundle": "cloud_cost_capacity",
+  "files": [
+   "billing.csv"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s29",
+  "category": "Cost and capacity",
+  "title": "Unusual daily cost spikes",
+  "objective": "Detect unusual daily spikes in our cloud costs",
+  "bundle": "cloud_cost_capacity",
+  "files": [
+   "billing.csv"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s30",
+  "category": "Cost and capacity",
+  "title": "Which resource runs out of capacity first?",
+  "objective": "Which resources will run out of capacity first?",
+  "bundle": "cloud_cost_capacity",
+  "files": [
+   "utilization.csv"
+  ],
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s31",
+  "category": "Cost and capacity",
+  "title": "Budget review: cost trends and capacity risk",
+  "objective": "Budget review: cost trends and capacity risk for next quarter",
+  "bundle": "cloud_cost_capacity",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s32",
+  "category": "Access and compliance",
+  "title": "Quarterly access review",
+  "objective": "Run our quarterly access review on the IAM export",
+  "bundle": "access_review",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s33",
+  "category": "Access and compliance",
+  "title": "SOC 2 access review evidence",
+  "objective": "Prepare SOC 2 access review evidence from the IAM export",
+  "bundle": "access_review",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s34",
+  "category": "Access and compliance",
+  "title": "Privileged accounts without MFA",
+  "objective": "Find privileged accounts without MFA in the IAM export",
+  "bundle": "access_review",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s35",
+  "category": "Access and compliance",
+  "title": "Separation-of-duties conflicts",
+  "objective": "Check IAM permissions for separation-of-duties conflicts",
+  "bundle": "access_review",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s36",
+  "category": "Access and compliance",
+  "title": "Leavers who still have access",
+  "objective": "Access review: find terminated employees who still have active accounts",
+  "bundle": "access_review",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s37",
+  "category": "Access and compliance",
+  "title": "Dormant and never-used accounts",
+  "objective": "IAM review: find dormant and never-used accounts",
+  "bundle": "access_review",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s38",
+  "category": "Documents",
+  "title": "Summarize the design document",
+  "objective": "Summarize the design document",
+  "bundle": "design_doc_summary",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s39",
+  "category": "Documents",
+  "title": "TL;DR of the design doc for management",
+  "objective": "Give a tl;dr of the design document for management",
+  "bundle": "design_doc_summary",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s40",
+  "category": "Documents",
+  "title": "Key decisions and rollout plan",
+  "objective": "Summarize the key decisions and the rollout plan in the design document",
+  "bundle": "design_doc_summary",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s41",
+  "category": "Documents",
+  "title": "Design doc: summary and open questions",
+  "objective": "Summarize the design document and its open questions",
+  "bundle": "design_doc_summary",
+  "files": null,
+  "dataset": null,
+  "planner": "rule"
+ },
+ {
+  "id": "s42",
+  "category": "Data analysis",
+  "title": "Incident telemetry: anomalies, risk and report",
+  "objective": "Analyze the incident: detect anomalies, research likely causes, assess risk and write a report",
+  "bundle": null,
+  "files": null,
+  "dataset": "incident_telemetry.csv",
+  "planner": "rule"
+ },
+ {
+  "id": "s43",
+  "category": "Data analysis",
+  "title": "Server metrics: outliers",
+  "objective": "Detect anomalies and outliers in the server metrics",
+  "bundle": null,
+  "files": null,
+  "dataset": "server_metrics.csv",
+  "planner": "rule"
+ },
+ {
+  "id": "s44",
+  "category": "Data analysis",
+  "title": "Payments data: data quality check",
+  "objective": "Assess the data quality of the payments transactions: missing values and duplicates",
+  "bundle": null,
+  "files": null,
+  "dataset": "payments_transactions.csv",
+  "planner": "rule"
+ },
+ {
+  "id": "s45",
+  "category": "Data analysis",
+  "title": "Server metrics: statistics and correlations",
+  "objective": "Profile the server metrics and find statistical correlations",
+  "bundle": null,
+  "files": null,
+  "dataset": "server_metrics.csv",
+  "planner": "rule"
+ },
+ {
+  "id": "s46",
+  "category": "Data analysis",
+  "title": "Telemetry: verified outliers and risk",
+  "objective": "Detect anomalies in the incident telemetry, verify them independently and assess risk",
+  "bundle": null,
+  "files": null,
+  "dataset": "incident_telemetry.csv",
+  "planner": "rule"
+ },
+ {
+  "id": "s47",
+  "category": "Data analysis",
+  "title": "Payments data: risk assessment",
+  "objective": "Detect anomalies in the payments transactions and assess which components are at risk",
+  "bundle": null,
+  "files": null,
+  "dataset": "payments_transactions.csv",
+  "planner": "rule"
+ },
+ {
+  "id": "s48",
+  "category": "Cross-domain (AI-planned)",
+  "title": "Engineering health: delivery and cloud cost",
+  "objective": "Give me an engineering health check: our DORA delivery metrics and what is driving cloud cost.",
+  "bundle": [
+   "delivery_performance",
+   "cloud_cost_capacity"
+  ],
+  "files": [
+   "deployments.csv",
+   "incidents.csv",
+   "billing.csv"
+  ],
+  "dataset": null,
+  "planner": "auto"
+ },
+ {
+  "id": "s49",
+  "category": "Cross-domain (AI-planned)",
+  "title": "Security review: secrets, vulnerabilities and access",
+  "objective": "Security review: leaked secrets, vulnerable dependencies and risky user access.",
+  "bundle": [
+   "release_readiness",
+   "access_review"
+  ],
+  "files": [
+   "config.py",
+   "requirements.txt",
+   "package.json",
+   "advisories.json",
+   "iam_users.csv"
+  ],
+  "dataset": null,
+  "planner": "auto"
+ },
+ {
+  "id": "s50",
+  "category": "Cross-domain (AI-planned)",
+  "title": "Weekly ops review: SLOs, cost and capacity",
+  "objective": "Weekly operations review: are we meeting our SLOs, what is driving cost, and what will run out of capacity?",
+  "bundle": [
+   "production_incident",
+   "cloud_cost_capacity"
+  ],
+  "files": [
+   "requests.csv",
+   "billing.csv",
+   "utilization.csv"
+  ],
+  "dataset": null,
+  "planner": "auto"
+ }
+]

@@ -8,6 +8,7 @@ import { ms } from '../lib/format';
 import { Dag } from '../components/Dag';
 import { Button, Card, ErrorBox, Field, PageHeader, inputCls } from '../components/ui';
 import { ExplainPage } from '../components/ExplainPage';
+import { ScenarioPicker, type ScenarioChoice } from '../components/ScenarioPicker';
 
 const DEFAULT_OBJECTIVE = 'Analyze the incident: detect anomalies, research likely causes, assess risk and write a report';
 const MAX_UPLOAD = 5 * 1024 * 1024;
@@ -15,7 +16,6 @@ const MAX_UPLOAD = 5 * 1024 * 1024;
 export default function WorkflowBuilder() {
   const nav = useNavigate();
   const samples = useQuery({ queryKey: ['samples'], queryFn: api.samples });
-  const bundles = useQuery({ queryKey: ['bundles'], queryFn: api.bundles });
   const [artifacts, setArtifacts] = useState<Record<string, string>>({});
   const [scenario, setScenario] = useState<{ title: string; ground_truth: string[] } | null>(null);
   const [objective, setObjective] = useState(DEFAULT_OBJECTIVE);
@@ -36,13 +36,13 @@ export default function WorkflowBuilder() {
     const s = await api.sample(name);
     setCsv(s.csv); setDatasetLabel(`${name} (synthetic sample)`);
   };
-  const pickBundle = async (name: string) => {
+  const chooseScenario = ({ scenario: sc, objective: obj, planner: pl }: ScenarioChoice) => {
     setPlan(null);
-    if (!name) { setScenario(null); setArtifacts({}); return; }
-    const b = await api.bundle(name);
-    setObjective(b.objective); setArtifacts(b.artifacts); setScenario({ title: b.title, ground_truth: b.ground_truth });
-    setCsv(null); setDatasetLabel('none');
+    setObjective(obj); setPlanner(pl); setArtifacts(sc.artifacts);
+    setScenario({ title: sc.title, ground_truth: sc.ground_truth });
+    setCsv(sc.dataset_csv); setDatasetLabel(sc.dataset ? `${sc.dataset} (synthetic sample)` : 'none');
   };
+  const clearScenario = () => { setPlan(null); setScenario(null); setArtifacts({}); setCsv(null); setDatasetLabel('none'); };
   const addFiles = (files: FileList | null) => {
     setUploadError(null); setPlan(null);
     if (!files) return;
@@ -82,13 +82,8 @@ export default function WorkflowBuilder() {
       <div className="grid gap-5 lg:grid-cols-5">
         <Card className="lg:col-span-2" title="1 · Objective and data">
           <div className="space-y-4">
-            <Field label="Scenario (synthetic sample bundle)" hint="Loads an objective and its input files. Planted problems are listed below.">
-              <select className={inputCls} defaultValue="" onChange={(e) => pickBundle(e.target.value)}>
-                <option value="">— none —</option>
-                {(bundles.data ?? []).map((b) => <option key={b.name} value={b.name}>{b.title}</option>)}
-              </select>
-              {bundles.error && <p className="mt-1 text-xs text-err">Could not load scenarios: {(bundles.error as Error).message}</p>}
-            </Field>
+            <ScenarioPicker onChoose={chooseScenario} onClear={clearScenario}
+              onObjective={(o) => { setObjective(o); setPlan(null); }} />
             {scenario && (
               <details className="rounded-md border border-line bg-bg px-3 py-2 text-xs text-fg-2">
                 <summary className="cursor-pointer text-muted">Planted ground truth ({scenario.ground_truth.length})</summary>
@@ -113,7 +108,8 @@ export default function WorkflowBuilder() {
                 onChange={(e) => addFiles(e.target.files)} />
             </Field>
             <Field label="Dataset CSV (incident analysis)" hint={<>Current: <span className="text-fg-2">{datasetLabel}</span></>}>
-              <select className={inputCls} defaultValue="" onChange={(e) => pickSample(e.target.value)}>
+              <select className={inputCls} value={datasetLabel.endsWith('(synthetic sample)') ? datasetLabel.split(' ')[0] : ''}
+                onChange={(e) => pickSample(e.target.value)}>
                 <option value="">— none / upload below —</option>
                 {(samples.data ?? []).map((s) => (
                   <option key={s.name} value={s.name}>{s.name} · {s.rows} rows · synthetic</option>

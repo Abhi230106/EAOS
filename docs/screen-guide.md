@@ -124,6 +124,17 @@ succeeds; I'll show that live."
 **Workflow Builder** has two cards: *1 · Objective and data* (scenario, objective, files, planner) and *2 · Validated
 plan* (the plan EAOS will run; planning never executes anything).
 
+*Scenario* lists **50 ready-made requests** in 8 groups (production incidents, release engineering, delivery, cost and
+capacity, access and compliance, documents, data analysis, cross-domain). Each one is an objective plus the sample
+files it needs (a whole bundle, a subset of its files, or a dataset CSV), so different scenarios start different
+agents. Most use the rule planner; the ones marked *AI-planned* set the planner to *auto*.
+
+*…or describe what you need* takes a request in your own words. **Understand with AI** sends it to the local model,
+which may only pick one of the 50 scenarios (an invented id is discarded) and restates the request as a clear
+objective. The matched files are loaded, the planner is set to *auto*, and the model's reason is shown in a purple
+*AI-written* box. If nothing fits, it says so and you upload your own files. Either way the plan is validated
+before it can run.
+
 The seven tasks and what they find in the sample (one-line summaries as the agents write them):
 
 | Task | Agent | What it checks | What it finds |
