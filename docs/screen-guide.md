@@ -118,3 +118,37 @@ result, error code, a **simulated** badge for injected failures, and duration.
 may use, its time limit. EAOS enforces it on every task. Its reliability and speed are learned from its real history.
 If I break one instance on purpose, the system notices, shifts work to the healthy instance, and every run still
 succeeds; I'll show that live."
+
+## 5. Release readiness run (demo Part 3)
+
+**Workflow Builder** has two cards: *1 · Objective and data* (scenario, objective, files, planner) and *2 · Validated
+plan* (the plan EAOS will run; planning never executes anything).
+
+The seven tasks and what they find in the sample (one-line summaries as the agents write them):
+
+| Task | Agent | What it checks | What it finds |
+|---|---|---|---|
+| `change_risk` | Change Risk Analyst | `git_log.txt`: which files change most, risky commits | 36 commits, 5 high-risk; hotspot `payments/charge.py` |
+| `tests` | Test Reliability Analyst | `junit.xml` + test history | 10 tests, 2 failed (77.8% pass), 1 flaky |
+| `dependencies` | Dependency Auditor | `requirements.txt`, `package.json` vs `advisories.json` | 2 known vulnerabilities (1 HIGH, 1 CRITICAL), 2 unpinned |
+| `secrets` | Secret Scanner | every file | 3 secrets in `config.py` (password in a URL, AWS key, high-entropy secret), shown masked |
+| `code_quality` | Code Quality Analyst | Python files | complexity 15 (limit 10) in `charge()`, `eval`, bare `except`, mutable defaults |
+| `api_contract` | API Contract Guardian | `openapi_base.json` vs `openapi_head.json` | 3 breaking changes; needs a major version, only a minor one was declared |
+| `release_gate` | Release Gatekeeper | the six results above | **NO-GO** |
+
+The first six run **in parallel** (none needs another's result); the gate waits for all six. The analysis tasks are
+*optional* (dashed in the graph): if one fails, the gate still decides and lists what it could not evaluate.
+
+**Reading the gate's result.** The gate has named rules, e.g. "no failing tests". *blocked by: no failing tests, no
+critical/high vulnerabilities, no secrets in code, API changes versioned correctly* means those four rules **failed**.
+*Warnings* ("flaky tests within limit", "dependencies pinned", "high-risk commits within limit") are rules that
+failed but do not block on their own. *Not evaluated* lists rules with no evidence (never counted as passed).
+
+**Task panel** (click a task): its key and title, state and the provenance badge (**computed** or model-generated),
+*optional* tag, which agent instance ran it, what capabilities it needed and what it waited for, the one-line
+summary, any error, the declared inputs, every attempt (instance, state, duration, error), and the full output.
+
+**How to say it:** "Six independent checks run in parallel on the release's real artefacts, then the gatekeeper applies
+explicit rules. It found every problem we planted: failing tests, two vulnerable packages, three leaked secrets, an
+over-complex function and three breaking API changes, so the decision is NO-GO, with the reasons. Everything here is
+computed; no AI wrote any of it."
