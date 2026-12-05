@@ -335,7 +335,7 @@ Agents marked **(AI)** call the language model for part of their output. Everyth
 |---|---|---|
 | **Log Intelligence** | application logs | counts by level and service; **message templates** (masks IDs, numbers, IPs to group similar lines); top errors; per-minute errors; **error bursts** (minutes above mean + 3 standard deviations) |
 | **SLO & Error-Budget Analyst** | request metrics CSV | availability and latency vs **SLO** targets, **error budget** used, **burn rates**, alert status: page if the 1 h and 5 min burn are both 14.4x or more (fast burn), or the 6 h and 30 min burn are both 6x or more (slow burn), from the Google SRE Workbook ch. 5; status *breached* if 100% of the budget is used or a fast-burn page fires, *at risk* at 50% or a slow-burn page |
-| **Change Correlation** | deploys CSV + incident start time | ranks changes as **candidate root causes** by same service, how soon before onset, and size; says "correlation, not proof". Sample answer: **D-1043**, 2 minutes before the error burst |
+| **Change Correlation** | deploys CSV + incident start time | ranks changes as **candidate root causes** by same service (or a declared dependency) and how soon before onset (strong = same service within 30 min; window 120 min before to 2 min after); says "correlation, not proof". Sample answer: **D-1043**, 2 minutes before the error burst |
 | **Postmortem Writer (AI)** | findings of the three above | **blameless postmortem**: computed timeline, impact, causes, plus an AI summary and action items (numbers checked) |
 
 ### B. Release engineering: "can we ship?"
