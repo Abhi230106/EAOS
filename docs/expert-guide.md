@@ -334,7 +334,7 @@ Agents marked **(AI)** call the language model for part of their output. Everyth
 | Agent | Reads | Computes |
 |---|---|---|
 | **Log Intelligence** | application logs | counts by level and service; **message templates** (masks IDs, numbers, IPs to group similar lines); top errors; per-minute errors; **error bursts** (minutes above mean + 3 standard deviations) |
-| **SLO & Error-Budget Analyst** | request metrics CSV | availability and latency vs **SLO** targets, **error budget** used, **burn rates** over 1 h and 6 h, alert status (fast burn 14.4x, slow burn 6x, from the Google SRE Workbook) |
+| **SLO & Error-Budget Analyst** | request metrics CSV | availability and latency vs **SLO** targets, **error budget** used, **burn rates**, alert status: page if the 1 h and 5 min burn are both 14.4x or more (fast burn), or the 6 h and 30 min burn are both 6x or more (slow burn), from the Google SRE Workbook ch. 5; status *breached* if 100% of the budget is used or a fast-burn page fires, *at risk* at 50% or a slow-burn page |
 | **Change Correlation** | deploys CSV + incident start time | ranks changes as **candidate root causes** by same service, how soon before onset, and size; says "correlation, not proof". Sample answer: **D-1043**, 2 minutes before the error burst |
 | **Postmortem Writer (AI)** | findings of the three above | **blameless postmortem**: computed timeline, impact, causes, plus an AI summary and action items (numbers checked) |
 
@@ -605,7 +605,7 @@ every call), a vector database (context lives in PostgreSQL), cloud LLMs by defa
 | **Availability** | share of time or requests that succeed; "three nines" = 99.9% |
 | **Error budget** | the allowed failure: with a 99.9% SLO, 0.1% of requests may fail. Using it up means stop risky releases |
 | **Burn rate** | how fast the error budget is being used; 1x = exactly on budget, 14.4x = would use a month's budget in about 2 days |
-| **Multi-window alert** | alert only if the burn rate is high over both a short (1 h) and longer (6 h) window, to avoid false alarms |
+| **Multi-window alert** | alert only if the burn rate is high over both a long window (proves it is serious) and a short window (proves it is still happening): 1 h + 5 min, or 6 h + 30 min |
 | **Incident** | an unplanned outage or degradation |
 | **Outage** | service not available |
 | **Onset** | when the incident started |
@@ -922,7 +922,7 @@ See section 18. Example: SLO 99.9% success; the error budget is 0.1% failures; b
 - Routing: slow instance 100% (greedy) vs 12% (Thompson); broken instance 7.2 → 4.3 runs; failover 100% success
 - Release sample: 2 failing + 1 flaky test, 1 critical + 1 high vulnerability, 3 secrets, complexity 15 > 10, 3 breaking API changes, 1.4.0 → 1.5.0 minor bump, NO-GO, under 0.3 s
 - Incident sample: top cause D-1043, 2 minutes before the error burst
-- SLO alerts: 14.4x (1 h) and 6x (6 h) burn rates
+- SLO alerts: fast burn 14.4x over 1 h and 5 min; slow burn 6x over 6 h and 30 min; breached at 100% budget used, at risk at 50%
 - Anomaly: abs(z) of 3 or more, IQR 1.5×; verification modified z above 3.5; risk bands: 10 or more critical, 6 or more high, 3.5 or more medium
 - Capacity threshold 85%; code complexity limit 10; function length 60 lines
 - Tests: 239 backend + 39 frontend + 18 harness (slides: 233 + 36 + 18 = 287); smoke 13/13
